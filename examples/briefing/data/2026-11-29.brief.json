@@ -1,0 +1,1193 @@
+{
+  "schema": 2,
+  "date": "2026-11-29",
+  "window": {
+    "since": "2026-11-28T15:30:00+08:00",
+    "until": "2026-11-29T15:30:00+08:00"
+  },
+  "generated_at": "2026-11-29T16:10:00+08:00",
+  "cover": {
+    "theme": "AI 落地回到算账与路线：Lovable 算清规模账，个人智能体争端侧小模型，诺因反对 VLA 堆数据，数学圆桌重定义研究",
+    "theme_items": [
+      "it-1",
+      "it-2",
+      "it-3",
+      "it-4"
+    ]
+  },
+  "lead": {
+    "id": "it-1",
+    "why": "Fabian Hedin 是 Lovable 联合创始人兼 CTO。他给出约八十万付费客户、六亿美元 ARR、每周新增一百二十万个项目的规模账，并承诺模型路由绝不降质量。Lovable 做的是让模型繁荣的系统，模型越强产品越强，避开传统 SaaS 被模型吃掉的消亡路径。",
+    "segments": [
+      "重点听 05:29 项目规模、06:29 付费与 ARR、64:31 路由质量承诺、67:16 模型共生、82:02 市场渗透；全程约九十二分钟，机器转写。"
+    ]
+  },
+  "items": [
+    {
+      "id": "it-1",
+      "title": "1M+ Projects a Week, $600M ARR: Lovable CTO Fabian Hedin on Empowering Everyone to Shape the World",
+      "title_zh": "Lovable CTO Fabian Hedin：每周百万项目与六亿美元 ARR",
+      "guest": "Fabian Hedin",
+      "show": "Cognitive Revolution",
+      "published_at": "2026-11-28T19:32:00+08:00",
+      "form": "播客",
+      "duration": "92 分钟",
+      "access": "本机 whisper large-v3-turbo 机器转写全文（英文，含时间戳），原话以转写文本为准",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://podcasts.apple.com/us/podcast/1m-projects-a-week-%24600m-arr-lovable-cto-fabian/id1669813431?i=1000804545894",
+        "format": "txt",
+        "source": "asr",
+        "local": "transcripts/2026-11-29/lovable-fabian-hedin-continuous.txt"
+      },
+      "topics": [
+        "bizmodel"
+      ],
+      "headline": "Fabian Hedin 称 Lovable 随模型变强而变强避开 SaaS 消亡",
+      "summary": {
+        "core": "Fabian Hedin 称 Lovable 约八十万付费客户、六亿美元 ARR，每周新增一百二十万项目，做让模型繁荣的系统。",
+        "bullets": [
+          {
+            "label": "规模账",
+            "text": "约四百名全职员工、约八十万付费客户，最新公开 ARR 六亿美元，累计超七千万个项目（06:22 与 06:29 节）。"
+          },
+          {
+            "label": "增长",
+            "text": "每周新建一百二十万个项目，平台项目每月获超十亿次访问，早期头两月做到九百万美元 ARR（05:29 与 05:36 节）。"
+          },
+          {
+            "label": "路由",
+            "text": "不让用户玩模型选择器，系统按任务复杂度路由，简单任务用微调开源模型，承诺路由绝不降低质量（62:13 与 64:31 节）。"
+          },
+          {
+            "label": "共生",
+            "text": "传统 SaaS 被模型吃掉估值跌到一倍营收，Lovable 做让模型繁荣的系统，每天跑数百万沙箱，模型越强产品越强（67:16 节）。"
+          },
+          {
+            "label": "市场",
+            "text": "市场无人充分渗透，真正用户几乎还没用过 AI，竞品做好反而照亮赛道；与 Anton 承诺捐出五成收益（82:02 与 84:09 节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "模型能力持续变强压低开发成本",
+          "Lovable 做让模型繁荣的系统",
+          "路由与沙箱把模型进步转成产品体验",
+          "增长依赖模型厂商持续让利与渗透"
+        ],
+        "weak": 3
+      },
+      "views": [
+        {
+          "group": "经营规模",
+          "claims": [
+            {
+              "claim": "around 800,000 paying customers on the platform",
+              "kind": "原话",
+              "anchor": "06:29",
+              "basis": "机器转写 06:29 节",
+              "evidence": [
+                {
+                  "label": "团队",
+                  "text": "约 400 名全职员工，斯德哥尔摩 vibe-coding 公司。"
+                },
+                {
+                  "label": "早期",
+                  "text": "头两月做到 9 million ARR，周增约 1 million。"
+                }
+              ]
+            },
+            {
+              "claim": "the latest public AR number is 600 million",
+              "kind": "原话",
+              "anchor": "06:29",
+              "basis": "机器转写 06:29 节",
+              "evidence": [
+                {
+                  "label": "口径",
+                  "text": "AR 为 ARR 的机器转写误差，指年度经常性收入。"
+                },
+                {
+                  "label": "访问",
+                  "text": "平台项目每月获超十亿次访问。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "增长与路由",
+          "claims": [
+            {
+              "claim": "Each week we build 1.2 million new projects",
+              "kind": "原话",
+              "anchor": "05:36",
+              "basis": "机器转写 05:36 节",
+              "evidence": [
+                {
+                  "label": "累计",
+                  "text": "平台累计超 70 million 个项目。"
+                },
+                {
+                  "label": "沙箱",
+                  "text": "每天跑数百万沙箱支撑项目生成。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "never route you in a way where we would lower the quality",
+              "kind": "原话",
+              "anchor": "64:31",
+              "basis": "机器转写 64:31 节",
+              "evidence": [
+                {
+                  "label": "选择器",
+                  "text": "不让用户玩模型选择器，系统按任务复杂度路由。"
+                },
+                {
+                  "label": "开源",
+                  "text": "简单任务用微调开源模型降低成本。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "共生与市场",
+          "claims": [
+            {
+              "claim": "Lovable 做让模型繁荣的系统，模型越强产品越强",
+              "kind": "转述",
+              "anchor": "67:16",
+              "basis": "机器转写 67:16 节",
+              "evidence": [
+                {
+                  "label": "对照",
+                  "text": "传统 SaaS 被模型吃掉，估值跌到 1 倍营收被收购裁员。"
+                },
+                {
+                  "label": "架构",
+                  "text": "架构变革快 100 倍硬件快 10 倍，同成本并行跑上百测试。"
+                }
+              ]
+            },
+            {
+              "claim": "the real users of our platforms have barely used AI yet",
+              "kind": "原话",
+              "anchor": "82:02",
+              "basis": "机器转写 82:02 节",
+              "evidence": [
+                {
+                  "label": "渗透",
+                  "text": "No one has penetrated the market，竞品做好照亮赛道。"
+                },
+                {
+                  "label": "公益",
+                  "text": "与 Anton 承诺捐出 50% 收益。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "模型共生",
+          "judgment": "Lovable 增长与模型厂商让利和渗透深度绑定。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪付费客户与 ARR 能否随模型降价持续扩张。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "若模型厂商自建应用层或收紧让利，共生关系承压。"
+            }
+          ]
+        },
+        {
+          "theme": "市场渗透",
+          "judgment": "真正用户几乎没用过 AI，渗透空间仍大。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察非技术用户占比与留存能否持续提升。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "让利前提",
+          "text": "增长依赖模型厂商持续让利与能力进步，若模型厂商自建应用层或收紧价格，Lovable 的成本与共生优势会削弱。",
+          "step": 3
+        },
+        {
+          "label": "转写误差",
+          "text": "本机 whisper 机器转写未经人工校对，ARR 被转成 AR 等数字与专有名词可能有误差，原话以转写文本为准。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "Fabian Hedin",
+          "kind": "person",
+          "role": "受访者",
+          "note": "Lovable 联合创始人兼 CTO"
+        },
+        {
+          "name": "Lovable",
+          "kind": "company",
+          "role": "任职机构",
+          "note": "斯德哥尔摩 vibe-coding 平台"
+        },
+        {
+          "name": "Anton Oseka",
+          "kind": "person",
+          "role": "被讨论",
+          "note": "Lovable CEO"
+        },
+        {
+          "name": "Cognitive Revolution",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "vibe-coding",
+        "模型路由",
+        "ARR",
+        "模型共生",
+        "沙箱",
+        "市场渗透"
+      ],
+      "research": [
+        {
+          "topic": "bizmodel",
+          "text": "vibe-coding 平台靠模型共生与路由降本扩张，是 AI 应用层估值的新样本。"
+        }
+      ],
+      "stake": "Fabian Hedin 是 Lovable 联合创始人兼 CTO，Lovable 近期赞助该播客，规模与共生叙事服务于其融资与增长；Cognitive Revolution 为主持方。",
+      "uncertainty": "本机 whisper 机器转写未经人工校对，ARR 转成 AR 等可能有误差；经营数据为 Fabian 口径，非审计。",
+      "signals": {
+        "focus": {
+          "v": "app",
+          "clear": true,
+          "why": "全程谈 vibe-coding 应用平台商业模式"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": true,
+          "why": "明确看好模型共生与市场渗透空间"
+        },
+        "voice": {
+          "v": "upstart",
+          "clear": false,
+          "why": "Lovable 独角兽估值未在本访谈披露按声量"
+        }
+      }
+    },
+    {
+      "id": "it-2",
+      "title": "个人智能体是不是一门好生意【Alignment 2026】",
+      "title_zh": "硅谷101：个人智能体是不是一门好生意",
+      "guest": "Bill、Peter、Joey、Peng",
+      "show": "硅谷101",
+      "published_at": "2026-11-28T20:00:00+08:00",
+      "form": "播客",
+      "duration": "47 分钟",
+      "access": "YouTube 官方中文字幕全文（含时间戳），Alignment 2026 年度大会圆桌",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://www.youtube.com/watch?v=1Ogy04Rv7Wg",
+        "format": "txt",
+        "source": "youtube-subtitle",
+        "local": "transcripts/2026-11-29/sv101-personal-agent.txt"
+      },
+      "topics": [
+        "bizmodel"
+      ],
+      "headline": "Pokee 创始人称小模型端侧路线与前沿巨头商业模式相悖",
+      "summary": {
+        "core": "四方构建者圆桌谈个人智能体：Pokee 押注端侧小模型称与巨头商业模式相悖，CREAO 称超九成流量已来自自部署开放权重模型。",
+        "bullets": [
+          {
+            "label": "信任",
+            "text": "Harvey 的 Joey 称信任与耐心是关键，客户从交文档到授权购买逐步交数据，智能体访问越多能力越强（10:16 节）。"
+          },
+          {
+            "label": "自主",
+            "text": "Grok Bot 的 Peng 称瓶颈是人仍在任务循环中，成熟分手写、编排智能体团队、长期自主运行三阶段（12:32 节）。"
+          },
+          {
+            "label": "端侧",
+            "text": "Pokee 的 Bill 称端侧小模型与巨头商业模式相悖，只改预训练数据分布参数不变记忆效率可提高十倍（35:49 与 36:52 节）。"
+          },
+          {
+            "label": "递减",
+            "text": "CREAO 的 Peter 称模型进步对智能体表现边际收益递减，超九成五流量来自自部署开放权重模型（38:37 与 38:57 节）。"
+          },
+          {
+            "label": "巨头",
+            "text": "Bill 称巨头算力生意本质是转售 GPU 与电力，该去解核聚变、癌症、数学等十万亿美元问题（35:00 节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "个人智能体落地卡在信任与人在循环",
+          "端侧小模型与开放权重降低部署成本",
+          "前沿模型对智能体表现边际收益递减",
+          "小模型路线与巨头商业模式相悖"
+        ],
+        "weak": 2
+      },
+      "views": [
+        {
+          "group": "信任与自主",
+          "claims": [
+            {
+              "claim": "有两件事很重要就是信任和耐心",
+              "kind": "原话",
+              "anchor": "10:16",
+              "basis": "YouTube 字幕 10:16 节",
+              "evidence": [
+                {
+                  "label": "递进",
+                  "text": "客户从交文档到授权购买 5、100、1000 美元逐步交数据。"
+                },
+                {
+                  "label": "能力",
+                  "text": "智能体访问越多数据，能力越强。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "对我来说一个瓶颈是人仍在任务循环中",
+              "kind": "原话",
+              "anchor": "12:32",
+              "basis": "YouTube 字幕 12:32 节",
+              "evidence": [
+                {
+                  "label": "阶段",
+                  "text": "手写、编排智能体团队、长期自主运行三阶段。"
+                },
+                {
+                  "label": "同事",
+                  "text": "数字同事对结果负责，人醒着的时间受限。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "端侧小模型",
+          "claims": [
+            {
+              "claim": "这和它们追求的商业模式相悖",
+              "kind": "原话",
+              "anchor": "35:49",
+              "basis": "YouTube 字幕 35:49 节",
+              "evidence": [
+                {
+                  "label": "本质",
+                  "text": "巨头算力生意本质是转售 AMD GPU 与电力。"
+                },
+                {
+                  "label": "该做",
+                  "text": "巨头该解核聚变、癌症、数学等十万亿美元问题。"
+                }
+              ]
+            },
+            {
+              "claim": "小模型记忆事实的效率可以提高10倍",
+              "kind": "原话",
+              "anchor": "36:52",
+              "basis": "YouTube 字幕 36:52 节",
+              "evidence": [
+                {
+                  "label": "方法",
+                  "text": "只改预训练数据分布，参数不变，还没算后训练。"
+                },
+                {
+                  "label": "预期",
+                  "text": "两年内约 100 亿参数模型在手机达前沿水平。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "边际递减",
+          "claims": [
+            {
+              "claim": "模型进步对智能体表现的提升正在出现边际收益递减",
+              "kind": "原话",
+              "anchor": "38:37",
+              "basis": "YouTube 字幕 38:37 节",
+              "evidence": [
+                {
+                  "label": "流量",
+                  "text": "两月前流量多来自前沿模型，如今结构反转。"
+                },
+                {
+                  "label": "质量",
+                  "text": "任务质量轻微回退不影响留存与转化。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "超过95%的流量都来自自部署的开放权重模型",
+              "kind": "原话",
+              "anchor": "38:57",
+              "basis": "YouTube 字幕 38:57 节",
+              "evidence": [
+                {
+                  "label": "够用",
+                  "text": "现在的小模型在大多数情况下已经能解决了。"
+                },
+                {
+                  "label": "比例",
+                  "text": "约七成事不需要比前沿更强的模型。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "端侧路线",
+          "judgment": "端侧小模型与开放权重会承接多数个人智能体任务。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪自部署开放权重流量占比能否持续过半。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "信任与人在循环仍是瓶颈，自主运行需时间。"
+            }
+          ]
+        },
+        {
+          "theme": "巨头分工",
+          "judgment": "巨头该攻十万亿美元难题，应用层留给小模型。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察前沿实验室是否下沉做个人智能体应用。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "递减前提",
+          "text": "边际收益递减判断基于当前任务结构，若出现需强推理的新任务，前沿模型价值会回升，小模型路线承压。",
+          "step": 2
+        },
+        {
+          "label": "字幕代称",
+          "text": "YouTube 字幕中模型代称可能为机器转写代称，数字与专有名词以字幕文本为准，原话未人工校对。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "Bill",
+          "kind": "person",
+          "role": "受访者",
+          "note": "Pokee AI 创始人，前 Meta 应用强化学习负责人"
+        },
+        {
+          "name": "Peter",
+          "kind": "person",
+          "role": "受访者",
+          "note": "CREAO 联合创始人兼 CTO"
+        },
+        {
+          "name": "Joey",
+          "kind": "person",
+          "role": "受访者",
+          "note": "Harvey AI 工程负责人"
+        },
+        {
+          "name": "Peng",
+          "kind": "person",
+          "role": "受访者",
+          "note": "Grok Bot 设计师"
+        },
+        {
+          "name": "硅谷101",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "个人智能体",
+        "端侧小模型",
+        "开放权重",
+        "边际收益递减",
+        "信任",
+        "数字同事"
+      ],
+      "research": [
+        {
+          "topic": "bizmodel",
+          "text": "个人智能体的端侧小模型路线与巨头商业模式张力，是应用层分工的关键变量。"
+        }
+      ],
+      "stake": "四方均为一线构建者，Bill 押注端侧小模型、Peter 押注开放权重，立场服务于各自路线；硅谷101 为主持方。",
+      "uncertainty": "YouTube 官方中文字幕，模型代称可能为机器转写代称；流量与效率数字为嘉宾口径，未人工校对。",
+      "signals": {
+        "focus": {
+          "v": "app",
+          "clear": false,
+          "why": "个人智能体圆桌涉及应用与模型多层"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": false,
+          "why": "看好个人智能体但信任与自主仍是瓶颈"
+        },
+        "voice": {
+          "v": "research",
+          "clear": false,
+          "why": "四方一线构建者无多数按声量"
+        }
+      }
+    },
+    {
+      "id": "it-3",
+      "title": "诺因智能李银川：不靠世界模型堆动作数据，让机器人先理解空间再推理动作",
+      "title_zh": "诺因智能李银川：反对 VLA 端到端，靠合成数据做家庭机器人",
+      "guest": "李银川",
+      "show": "科创板日报专访（李佳怡）",
+      "published_at": "2026-11-29T11:26:00+08:00",
+      "form": "文章",
+      "access": "财联社/科创板日报原创专访全文（2026 高交会期间），含李银川直接引语",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://www.cls.cn/detail/2547356",
+        "format": "txt",
+        "source": "web",
+        "local": "transcripts/2026-11-29/nuoyin-li-yinchuan.txt"
+      },
+      "topics": [
+        "embodied",
+        "capital"
+      ],
+      "headline": "李银川反对 VLA 端到端路线，诺因靠合成数据做家庭机器人",
+      "summary": {
+        "core": "李银川自称 VLA 端到端 Scaling 路线反对者，诺因超九成训练数据来自合成，让机器人先理解空间再推理动作，首代产品后年二季度开售。",
+        "bullets": [
+          {
+            "label": "路线",
+            "text": "李银川自称 VLA 端到端 Scaling 路线反对者，称 VLA 端到端暂时在 TOC 没有商业价值（路线节）。"
+          },
+          {
+            "label": "合成数据",
+            "text": "超九成训练数据来自合成数据加第一视角手机拍人手视频，称连续采集十条真实数据都很难坚持（数据节）。"
+          },
+          {
+            "label": "空间理解",
+            "text": "让机器人先理解空间再推理动作，靠高质量思维链标签，Glow 模型上下文学习用户定义的 Skill 与偏好（方法节）。"
+          },
+          {
+            "label": "产品",
+            "text": "首代产品 2027 年二季度开售售价万元级面向尝鲜用户，轮式底盘无灵巧手无双足，瓶颈在大脑不是手（产品节）。"
+          },
+          {
+            "label": "融资",
+            "text": "去年成立已完成五轮融资最新京东相关基金领投，能力类比自动驾驶 L1 到 L2 未来三年接近 L3（融资节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "家务偏好多样使真实数据采集难规模化",
+          "诺因押注合成数据与空间理解路线",
+          "先理解空间再推理动作降低对动作数据依赖",
+          "家庭机器人商业化依赖大脑能力成熟"
+        ],
+        "weak": 3
+      },
+      "views": [
+        {
+          "group": "路线反对",
+          "claims": [
+            {
+              "claim": "我自己是VLA端到端Scaling路线的反对者",
+              "kind": "原话",
+              "anchor": "路线节",
+              "basis": "科创板日报专访路线节",
+              "evidence": [
+                {
+                  "label": "判断",
+                  "text": "VLA 端到端暂时在 TOC 没有商业价值。"
+                },
+                {
+                  "label": "背景",
+                  "text": "李银川前华为诺亚方舟实验室天才少年、生成式大模型负责人。"
+                }
+              ]
+            },
+            {
+              "claim": "VLA端到端暂时在TOC没有商业价值",
+              "kind": "原话",
+              "anchor": "路线节",
+              "basis": "科创板日报专访路线节",
+              "evidence": [
+                {
+                  "label": "对照",
+                  "text": "大厂入场是自然趋势，合作竞争并存。"
+                },
+                {
+                  "label": "竞争",
+                  "text": "竞争不止基座模型，还有 Harness、本体、软硬件垂直整合。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "合成数据",
+          "claims": [
+            {
+              "claim": "超过90%的训练数据来自合成数据",
+              "kind": "原话",
+              "anchor": "数据节",
+              "basis": "科创板日报专访数据节",
+              "evidence": [
+                {
+                  "label": "补充",
+                  "text": "第一视角手机拍人手视频补充真实数据。"
+                },
+                {
+                  "label": "标签",
+                  "text": "靠高质量思维链标签让机器人理解为什么这么动。"
+                }
+              ]
+            },
+            {
+              "claim": "连续采集十条数据都很难坚持下来",
+              "kind": "原话",
+              "anchor": "数据节",
+              "basis": "科创板日报专访数据节",
+              "evidence": [
+                {
+                  "label": "偏好",
+                  "text": "每个人对家务的用户偏好不一样。"
+                },
+                {
+                  "label": "回流",
+                  "text": "用户定义 Skill 与偏好类似 Prompt，非示范动作回流。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "产品与节奏",
+          "claims": [
+            {
+              "claim": "每个人对家务的用户偏好不一样",
+              "kind": "原话",
+              "anchor": "方法节",
+              "basis": "科创板日报专访方法节",
+              "evidence": [
+                {
+                  "label": "学习",
+                  "text": "Glow 模型上下文学习，用户定义 Skill 与偏好。"
+                },
+                {
+                  "label": "形态",
+                  "text": "轮式底盘无灵巧手无双足，一个灵巧手成本可能高于整台机器人。"
+                }
+              ]
+            },
+            {
+              "claim": "诺因让机器人先理解空间再推理动作",
+              "kind": "转述",
+              "anchor": "方法节",
+              "basis": "科创板日报专访方法节",
+              "evidence": [
+                {
+                  "label": "节奏",
+                  "text": "首代产品 2027 年 Q2 开售售价万元级，不承诺具体任务成功率。"
+                },
+                {
+                  "label": "类比",
+                  "text": "能力类比自动驾驶 L1 到 L2，未来三年接近 L3。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "合成数据",
+          "judgment": "合成数据加空间理解能否跑通家庭机器人仍待验证。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪 2027 年 Q2 首代产品开售与用户实际任务表现。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "不承诺具体任务成功率，尝鲜用户反馈是关键。"
+            }
+          ]
+        },
+        {
+          "theme": "大脑瓶颈",
+          "judgment": "家庭机器人瓶颈在大脑不在手，能力三年接近 L3。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察空间理解与思维链标签能否泛化到真实家务。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "商业化前提",
+          "text": "家庭机器人商业化依赖大脑能力成熟，合成数据路线未经规模验证，首代产品不承诺任务成功率，尝鲜期反馈决定路线成败。",
+          "step": 3
+        },
+        {
+          "label": "整理稿",
+          "text": "科创板日报专访整理稿，引语经编辑加工；融资与团队背景数据来自早前公开报道，非本访谈审计口径。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "李银川",
+          "kind": "person",
+          "role": "受访者",
+          "note": "诺因智能创始人，前华为天才少年"
+        },
+        {
+          "name": "诺因智能",
+          "kind": "company",
+          "role": "任职机构",
+          "note": "家庭机器人，2025 年成立"
+        },
+        {
+          "name": "李佳怡",
+          "kind": "person",
+          "role": "作者",
+          "note": "科创板日报记者"
+        },
+        {
+          "name": "华为",
+          "kind": "company",
+          "role": "前任职机构",
+          "note": "诺亚方舟实验室"
+        },
+        {
+          "name": "财联社",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "VLA端到端",
+        "合成数据",
+        "空间理解",
+        "家庭机器人",
+        "思维链",
+        "Glow模型"
+      ],
+      "research": [
+        {
+          "topic": "embodied",
+          "text": "家庭机器人的合成数据与空间理解路线，是对 VLA 端到端堆动作数据的差异化挑战。"
+        }
+      ],
+      "stake": "李银川是诺因智能创始人，反对 VLA 路线服务于其合成数据差异化叙事与融资；科创板日报为发布方，京东相关基金为最新领投方。",
+      "uncertainty": "科创板日报专访整理稿，引语经编辑加工；五轮融资与产品节奏为李银川口径，估值与团队规模来自早前公开报道。",
+      "signals": {
+        "focus": {
+          "v": "model",
+          "clear": false,
+          "why": "谈具身模型路线与合成数据为主"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": false,
+          "why": "看好家庭机器人但后年才售不承诺成功率"
+        },
+        "voice": {
+          "v": "upstart",
+          "clear": false,
+          "why": "诺因估值约二十亿独角兽未在本访谈披露"
+        }
+      }
+    },
+    {
+      "id": "it-4",
+      "title": "If AI Can Do the Math, What Do the Mathematicians Do? (ft. a16z Researchers)",
+      "title_zh": "a16z 数学圆桌：AI 会做数学，数学家做什么",
+      "guest": "Ittai Abraham、Dan Boneh、Scott Duke Kominers、Justin Thaler",
+      "show": "The a16z Show",
+      "published_at": "2026-11-29T01:03:23+08:00",
+      "form": "播客",
+      "duration": "92 分钟",
+      "access": "YouTube 官方英文自动字幕全文（含时间戳），经合并为连续文本",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://www.youtube.com/watch?v=KPIY2W4mphI",
+        "format": "txt",
+        "source": "youtube-subtitle",
+        "local": "transcripts/2026-11-29/a16z-ittai-math-continuous.txt"
+      },
+      "topics": [
+        "narrative"
+      ],
+      "headline": "Ittai Abraham 称计算机解题不夺研究数学的乐趣",
+      "summary": {
+        "core": "a16z 数学圆桌称发现前沿与人类理解前沿正在分离，AI 能给出千禧年难题证明但数学家难以理解，Ittai 称计算机解题不夺研究乐趣。",
+        "bullets": [
+          {
+            "label": "两前沿",
+            "text": "发现前沿与人类理解前沿近半年分离，AI 给千禧年难题 Lean 证明，数学家难以理解（05:42 与 06:35 节）。"
+          },
+          {
+            "label": "乐趣",
+            "text": "Ittai 称计算机能解题 X 不夺研究 X 的乐趣，理解问题的技艺才是动力，教育者须处前沿（04:30 节）。"
+          },
+          {
+            "label": "更多",
+            "text": "圆桌称未来需要更多数学家，AI 是数学真理预言机，把验证交给 Lean 让人专注理解（00:34 节）。"
+          },
+          {
+            "label": "承压",
+            "text": "学术体系因论文产量翻倍三倍而承压，AI 论文易步冗长难步三行，发表价值标准受冲击（00:00 与 22:25 节）。"
+          },
+          {
+            "label": "十亿页",
+            "text": "Dan Boneh 设问 AI 解 P vs NP 证明长达十亿页每步可验证，人类能理解什么（31:45 节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "AI 解题能力推进发现前沿",
+          "人类理解前沿未能同步跟进",
+          "学术体系因产量与验证方式承压",
+          "数学家角色转向理解与品味"
+        ],
+        "weak": 1
+      },
+      "views": [
+        {
+          "group": "两前沿分离",
+          "claims": [
+            {
+              "claim": "a separation between these two frontiers",
+              "kind": "原话",
+              "anchor": "06:35",
+              "basis": "YouTube 字幕 06:35 节",
+              "evidence": [
+                {
+                  "label": "两前沿",
+                  "text": "discovery frontier 与 human understanding frontier。"
+                },
+                {
+                  "label": "例证",
+                  "text": "AI 给千禧年难题 Lean 证明，数学家难以理解。"
+                }
+              ]
+            },
+            {
+              "claim": "AI 给千禧年难题 Lean 证明，数学家难以理解",
+              "kind": "转述",
+              "anchor": "05:42",
+              "basis": "YouTube 字幕 05:42 节",
+              "evidence": [
+                {
+                  "label": "验证",
+                  "text": "把证明验证交给 Lean，让人专注理解。"
+                },
+                {
+                  "label": "类比",
+                  "text": "数学可能变得像天文学，依赖仪器观测。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "数学家角色",
+          "claims": [
+            {
+              "claim": "it doesn't matter to me that a computer can solve it",
+              "kind": "原话",
+              "anchor": "04:30",
+              "basis": "YouTube 字幕 04:30 节",
+              "evidence": [
+                {
+                  "label": "乐趣",
+                  "text": "理解问题的技艺才是研究动力。"
+                },
+                {
+                  "label": "教育",
+                  "text": "教育者须处前沿，chess 类比 1997 年 Kasparov。"
+                }
+              ]
+            },
+            {
+              "claim": "We will need a lot more mathematicians in the future",
+              "kind": "原话",
+              "anchor": "00:34",
+              "basis": "YouTube 字幕 00:34 节",
+              "evidence": [
+                {
+                  "label": "预言机",
+                  "text": "AI 是 math truth oracle，扩展可验证真理。"
+                },
+                {
+                  "label": "品味",
+                  "text": "PhD 重在研究品味而非解题速度。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "学术承压",
+          "claims": [
+            {
+              "claim": "The whole academic system is actually collapsing",
+              "kind": "原话",
+              "anchor": "00:00",
+              "basis": "YouTube 字幕 00:00 节",
+              "evidence": [
+                {
+                  "label": "产量",
+                  "text": "论文产量翻倍三倍，评审与发表体系承压。"
+                },
+                {
+                  "label": "结构",
+                  "text": "AI 论文易步冗长、难步三行，价值标准受冲击。"
+                }
+              ]
+            },
+            {
+              "claim": "Dan Boneh 设问 AI 解 P vs NP 证明长达十亿页人类能理解什么",
+              "kind": "转述",
+              "anchor": "31:45",
+              "basis": "YouTube 字幕 31:45 节",
+              "evidence": [
+                {
+                  "label": "设问",
+                  "text": "每步可验证但整体超出人类理解。"
+                },
+                {
+                  "label": "边界",
+                  "text": "发现与理解的分离重新定义发表价值。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "理解前沿",
+          "judgment": "数学的价值重心从解题转向理解与品味。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪 Lean 验证证明的接受度与数学教育变化。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "若理解前沿长期落后，学术发表体系需重构。"
+            }
+          ]
+        },
+        {
+          "theme": "更多数学家",
+          "judgment": "AI 时代需要更多数学家做理解与提出问题。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察数学研究岗位与训练方式是否扩张。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "理解前提",
+          "text": "数学家角色转向理解的前提是人类理解前沿能跟进，若 AI 证明长期超出理解，数学的可验证性与意义会受冲击。",
+          "step": 1
+        },
+        {
+          "label": "字幕误差",
+          "text": "YouTube 英文自动字幕未经人工校对，专有名词与数字可能有误差；视频上传早于播客 feed，原话以字幕文本为准。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "Ittai Abraham",
+          "kind": "person",
+          "role": "受访者",
+          "note": "a16z 研究者"
+        },
+        {
+          "name": "Dan Boneh",
+          "kind": "person",
+          "role": "受访者",
+          "note": "斯坦福密码学家"
+        },
+        {
+          "name": "Scott Duke Kominers",
+          "kind": "person",
+          "role": "受访者",
+          "note": "a16z 研究者"
+        },
+        {
+          "name": "Justin Thaler",
+          "kind": "person",
+          "role": "受访者",
+          "note": "乔治城研究者"
+        },
+        {
+          "name": "Robert Hackett",
+          "kind": "person",
+          "role": "主持"
+        },
+        {
+          "name": "a16z",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "数学真理预言机",
+        "发现前沿",
+        "理解前沿",
+        "Lean验证",
+        "研究品味",
+        "P vs NP"
+      ],
+      "research": [
+        {
+          "topic": "narrative",
+          "text": "AI 解题与人类理解的分离，重新定义数学研究的价值与学术叙事。"
+        }
+      ],
+      "stake": "四位均为研究者，Ittai 与 Kominers 属 a16z，Boneh 属斯坦福，立场服务于各自研究叙事；a16z 为发布方。",
+      "uncertainty": "YouTube 英文自动字幕未经人工校对；视频上传早于播客 feed 发布，章节锚为编者对应，原话以字幕文本为准。",
+      "signals": {
+        "focus": {
+          "v": "model",
+          "clear": true,
+          "why": "全程谈 AI 数学能力与证明验证"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": false,
+          "why": "需要更多数学家审慎乐观学术承压"
+        },
+        "voice": {
+          "v": "research",
+          "clear": true,
+          "why": "四位研究者圆桌无产业多数"
+        }
+      }
+    }
+  ],
+  "news_leads": [
+    {
+      "topic": "embodied",
+      "title": "特斯拉拟收购德国机床商 Emag",
+      "outlet": "IT之家",
+      "url": "https://www.ithome.com/1/034/034.htm",
+      "published_at": "2026-11-29T07:27:00+08:00",
+      "fact": "特斯拉拟收购德国机床商 Emag 加强 Optimus 供应链，新设公司营业地址在 Emag 总部，弗里蒙特已启动 Optimus 生产目标年产百万台。",
+      "why": "机床与驱动系统并购指向 Optimus 量产供应链垂直整合。",
+      "follow": "联邦卡特尔局审批与 Optimus 弗里蒙特产能爬坡。"
+    },
+    {
+      "topic": "embodied",
+      "title": "优必选发布工业人形 Walker S3",
+      "outlet": "IT之家",
+      "url": "https://www.ithome.com/1/034/100.htm",
+      "published_at": "2026-11-29T14:53:00+08:00",
+      "fact": "优必选 Walker S3 部署效率提升三成八、灵巧手运动精度提升两成二，算力达 2070 TOPS，全身 51 自由度，单次续航 8 小时。",
+      "why": "工业人形效率与算力指标升级，可追工厂部署 ROI。",
+      "follow": "Walker S3 车厂与工厂实际部署规模。"
+    },
+    {
+      "topic": "embodied",
+      "title": "三星人形原型计划 CES 亮相",
+      "outlet": "IT之家",
+      "url": "https://www.ithome.com/1/034/088.htm",
+      "published_at": "2026-11-29T13:00:00+08:00",
+      "fact": "三星向董事会展示人形机器人原型计划明年 1 月 CES 亮相，主攻手部操作，实验室负责人称工厂主对九成九成功率仍一笑而过。",
+      "why": "大厂入局人形，手部操作与成功率是落地关键。",
+      "follow": "三星 CES 展出与手部操作成功率进展。"
+    }
+  ],
+  "excluded": [
+    "Dwarkesh「How Would AI Actually Take Over the World?」为 clip，完整集「The strongest objections to RSI」上传 11-24 超窗且与 11-28 期 RSI 辩论重复，排除。",
+    "张朝阳搜狐不做大模型仅 608 字活动报道太薄归研究日报；王仲远东财版、王兴兴 2000 万台重复；Big Technology 周新闻评论、20VC 体育、Stanford 讲座课程、CZ 何一加密、汽车新闻排除。",
+    "黄仁勋 19 年前访谈翻红旧闻；阶跃星辰等融资与研报归研究日报；李斌蔚来交响乐汽车偏 AI 弱备选未入。",
+    "42章经刘小排访谈小宇宙/Apple feed 返回 403 无法访问，无公开全文，本期四条。"
+  ],
+  "method": "窗口 2026-11-28 15:30 → 2026-11-29 15:30（北京时间），候选 62 条（播客 3／视频 9／文章 1／线索 13／网媒 14／研报 2／电话会 20／微信 0）。失败源仅 4（钛媒体/极客公园/量子位/少数派 SSL EOF），YouTube 系 RSS 今日恢复。Lovable 用本机 whisper large-v3-turbo 机器转写（92 分钟）；硅谷101 与 a16z 用 YouTube 官方字幕（a16z 视频上传早于播客 feed）；诺因李银川取财联社/科创板日报 11-29 原创专访（搜狐 ITBEAR 与头条晚点版本为 3 月超窗，已排除）。Bing 今日全灭、Google News 加密 URL 无法解码，改用百度与直连。工具预检全部可用，无降级。",
+  "run": {
+    "candidates": {
+      "podcast": 3,
+      "video": 9,
+      "article": 1,
+      "web": 14,
+      "news": 13,
+      "report": 2,
+      "call": 20,
+      "total": 62
+    },
+    "transcripts": {
+      "it-1 Lovable": "本机 whisper 机器转写",
+      "it-2 硅谷101": "YouTube 官方中文字幕",
+      "it-3 诺因李银川": "财联社/科创板日报专访全文",
+      "it-4 a16z": "YouTube 官方英文自动字幕"
+    }
+  }
+}

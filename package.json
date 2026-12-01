@@ -1,0 +1,46 @@
+{
+  "name": "beyond-token",
+  "version": "0.1.0",
+  "description": "Beyond-Token（Token之上）：DeepSeek Harness 桌面端的每日访谈简报看板（只读插件）。",
+  "type": "module",
+  "license": "MIT",
+  "author": "zhangqin",
+  "engines": { "dsh": ">=0.2.1-rc.4" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale",
+    "examples",
+    "docs",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "briefing",
+    "board"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

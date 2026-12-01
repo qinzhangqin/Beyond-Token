@@ -1,0 +1,8 @@
+# Beyond-Token（Token之上）：一行 host 插件 + 一行客户端 bundle。
+# 默认扫描各工作区的 briefing/data/*.brief.json，取最近登记且有简报的工作区；
+# 也可给 config.dataDir 一个绝对路径数据目录（直读模式，目录里直接放 *.brief.json），
+# config.topicsFile 可选：绝对路径指向 topics.json（缺省读 dataDir 上一级的 topics.json）。
+- insert:
+    - id: beyond-token
+      name: 'beyond-token'
+      config: {}

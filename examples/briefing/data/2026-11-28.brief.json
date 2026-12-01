@@ -1,0 +1,1410 @@
+{
+  "schema": 2,
+  "date": "2026-11-28",
+  "window": {
+    "since": "2026-11-27T15:30:00+08:00",
+    "until": "2026-11-28T15:30:00+08:00"
+  },
+  "generated_at": "2026-11-28T16:05:00+08:00",
+  "cover": {
+    "theme": "AI 价值回到算账：数据堂与 G2i 算清数据成本，合思按单收费，东易日盛零元算力故事待业绩验证",
+    "theme_items": [
+      "it-1",
+      "it-2",
+      "it-4",
+      "it-5"
+    ]
+  },
+  "lead": {
+    "id": "it-1",
+    "why": "齐红威是数据堂创始人兼 CEO。他把数据堂比作 AI 的面粉厂，在保定建 8000 平方米采集场配 300 套灵巧手设备，自研 6 目 Ego 设备配发保洁与产线工人采集第一视角数据。这是具身智能上游数据基础设施最具体的一笔布局。",
+    "segments": [
+      "重点读具身布局节（8000 平方米采集场与 300 套设备）、设备节（6 目 Ego）、合规节（数据二十条与保密间）；全文约两千字。"
+    ]
+  },
+  "items": [
+    {
+      "id": "it-1",
+      "title": "从“供大模型面粉”到“教机器人做事”——专访数据堂创始人齐红威",
+      "title_zh": "数据堂齐红威：从供大模型面粉到教机器人做事",
+      "guest": "齐红威",
+      "show": "新华网访谈",
+      "published_at": "2026-11-27T17:39:00+08:00",
+      "form": "文章",
+      "access": "新华网专访全文（主持人问答整理稿），含齐红威直接引语",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://www.xinhuanet.com/info/20261127/742873cc212140b8830ac73ff4ad900c/c.html",
+        "format": "txt",
+        "source": "web",
+        "local": "transcripts/2026-11-28/shujutang-qi-hongwei-robot-data.txt"
+      },
+      "topics": [
+        "embodied",
+        "bizmodel"
+      ],
+      "headline": "齐红威押注具身智能数据，保定建 8000 平方米采集场",
+      "summary": {
+        "core": "齐红威称数据堂是 AI 的面粉厂，在保定建 8000 平方米采集场配 300 套灵巧手设备，自研 6 目 Ego 设备采集第一视角数据。",
+        "bullets": [
+          {
+            "label": "面粉厂",
+            "text": "模型算法好比制作面包，数据堂提供面粉；业务随传统 AI、大模型、具身智能三轮演进（开篇）。"
+          },
+          {
+            "label": "采集场",
+            "text": "保定 8000 平方米采集场配 300 套不同自由度灵巧手操控设备，采集叠衣服、打螺丝、搬箱子、烹饪、装配数据（具身布局节）。"
+          },
+          {
+            "label": "Ego设备",
+            "text": "自研便携 6 目 Ego 第一视角设备配发保洁与产线工人，多路时空协同，未来集成语音（设备节）。"
+          },
+          {
+            "label": "合规",
+            "text": "落实数据二十条原始数据不出域、数据可用不可见，人脸车牌模糊化或合成转换，保密间物理隔离加水印留痕（合规节）。"
+          },
+          {
+            "label": "三方向",
+            "text": "打好传统 AI 基础数据壁垒、扩大大模型数据规模、快速布局具身智能（结尾）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "机器人要学会操控需要真实物理数据",
+          "数据堂建采集场与 Ego 设备规模化采集",
+          "合规处理把原始数据变成可训练面粉",
+          "具身数据需求随产业落地持续增长"
+        ],
+        "weak": 3
+      },
+      "views": [
+        {
+          "group": "面粉厂定位",
+          "claims": [
+            {
+              "claim": "数据堂主要提供人工智能算法训练所需的数据",
+              "kind": "原话",
+              "anchor": "开篇",
+              "basis": "新华网专访开篇",
+              "evidence": [
+                {
+                  "label": "比喻",
+                  "text": "他把模型算法比作制作面包，数据堂比作提供面粉。"
+                },
+                {
+                  "label": "演进",
+                  "text": "业务随传统 AI、大模型、具身智能三轮拓展。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "数据堂业务随传统 AI、大模型、具身智能三轮演进",
+              "kind": "转述",
+              "anchor": "业务节",
+              "basis": "新华网专访业务节",
+              "evidence": [
+                {
+                  "label": "起点",
+                  "text": "创始人原做 AI 算法，2010 年前后创立。"
+                },
+                {
+                  "label": "节点",
+                  "text": "2022 年前后拓展大模型数据，近年布局具身。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "具身数据布局",
+          "claims": [
+            {
+              "claim": "配备300套不同自由度的灵巧手操控数据采集设备",
+              "kind": "原话",
+              "anchor": "具身布局节",
+              "basis": "新华网专访具身布局节",
+              "evidence": [
+                {
+                  "label": "场地",
+                  "text": "保定采集场面积达 8000 平方米。"
+                },
+                {
+                  "label": "任务",
+                  "text": "涵盖叠衣服、打螺丝、搬箱子、烹饪、装配。"
+                }
+              ]
+            },
+            {
+              "claim": "这套设备采用6目设计，能够覆盖更广的左右及上下视角",
+              "kind": "原话",
+              "anchor": "设备节",
+              "basis": "新华网专访设备节",
+              "evidence": [
+                {
+                  "label": "协同",
+                  "text": "多路数据需时空协同，未来集成语音等模态。"
+                },
+                {
+                  "label": "预处理",
+                  "text": "采集中自动识别问题数据并作废重采。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "合规壁垒",
+          "claims": [
+            {
+              "claim": "数据安全是一项系统工程，不能只依靠员工自觉",
+              "kind": "原话",
+              "anchor": "合规节",
+              "basis": "新华网专访合规节",
+              "evidence": [
+                {
+                  "label": "措施",
+                  "text": "分级管理、保密间物理隔离移除手机、分片分段权限。"
+                },
+                {
+                  "label": "留痕",
+                  "text": "嵌入不可见水印，拍屏外发自动识别实时监控。"
+                }
+              ]
+            },
+            {
+              "claim": "数据堂落实原始数据不出域、数据可用不可见原则",
+              "kind": "转述",
+              "anchor": "合规节",
+              "basis": "新华网专访合规节",
+              "evidence": [
+                {
+                  "label": "依据",
+                  "text": "落实数据二十条，申请国家数据知识产权登记。"
+                },
+                {
+                  "label": "机制",
+                  "text": "数据安全委员会、一票否决制、IT 系统三层。"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "具身数据",
+          "judgment": "具身智能数据需求随机器人产业落地持续增长。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪保定采集场与 Ego 设备的客户导入规模。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "真实采集难覆盖的场景靠数据生成补充，质量待验证。"
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "需求前提",
+          "text": "具身数据需求增长依赖机器人产业实际落地，若量产推迟，采集场与设备投入的回报周期会拉长。",
+          "step": 3
+        },
+        {
+          "label": "整理稿",
+          "text": "新华网专访为整理稿，引语经编辑加工，原话以刊发文本为准。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "齐红威",
+          "kind": "person",
+          "role": "受访者",
+          "note": "数据堂创始人、董事长兼 CEO，博士"
+        },
+        {
+          "name": "数据堂",
+          "kind": "company",
+          "role": "任职机构",
+          "note": "数据堂（北京）科技股份有限公司"
+        },
+        {
+          "name": "新华网",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "具身智能数据",
+        "灵巧手操控",
+        "Ego第一视角",
+        "数据合规",
+        "采集场"
+      ],
+      "research": [
+        {
+          "topic": "embodied",
+          "text": "具身智能数据采集与合规处理，是机器人落地的上游基础设施。"
+        }
+      ],
+      "stake": "齐红威是数据堂创始人兼 CEO，数据堂以数据服务为主业，具身数据布局服务于其业务增长叙事；新华网为主持方。",
+      "uncertainty": "新华网专访整理稿，引语经编辑加工；采集场与设备规模为齐红威口径，非审计数据。",
+      "signals": {
+        "focus": {
+          "v": "infra",
+          "clear": true,
+          "why": "全程谈 AI 训练数据采集处理服务"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": true,
+          "why": "明确看好具身智能数据需求增长"
+        },
+        "voice": {
+          "v": "upstart",
+          "clear": false,
+          "why": "数据堂十余年数据服务商估值未披露按声量"
+        }
+      }
+    },
+    {
+      "id": "it-2",
+      "title": "Inside the AI Training Data Market — Gabe Greenberg, G2i",
+      "title_zh": "AI 训练数据市场内幕：G2i 创始人 Gabe Greenberg",
+      "guest": "Gabe Greenberg",
+      "show": "Latent Space",
+      "published_at": "2026-11-28T00:52:06+08:00",
+      "form": "播客",
+      "duration": "32 分钟",
+      "access": "官方 beehiiv VTT 机器转写全文（含时间戳），录于 AI Engineer CODE",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://latent.space/p/inside_the_ai_training_data_market_gabe_greenberg_g2i/",
+        "format": "txt",
+        "source": "official-vtt",
+        "local": "transcripts/2026-11-28/g2i-training-data-latent-space.txt"
+      },
+      "topics": [
+        "bizmodel",
+        "capital"
+      ],
+      "headline": "Gabe Greenberg 把训练数据做成无 VC 的盈利生意",
+      "summary": {
+        "core": "Gabe Greenberg 称 G2i 无 VC 年营收将从约一千五百万美元增至约一亿美元，前沿实验室为独占数据付更高价、共享数据换折扣。",
+        "bullets": [
+          {
+            "label": "营收",
+            "text": "G2i 去年营收约一千五百万美元，今年约一亿美元，无 VC 融资且盈利，明年有望再翻三倍（1:17 节）。"
+          },
+          {
+            "label": "任务难度",
+            "text": "好训练任务要刚好超出模型当前能力几步，太难就变成 evals，太易则无价值（0:00 与 7:24 节）。"
+          },
+          {
+            "label": "独占价差",
+            "text": "独占数据付更高价，共享 off-the-shelf 数据换折扣，实验室有时买与对手相同数据集（19:07 节）。"
+          },
+          {
+            "label": "采购速度",
+            "text": "前沿实验室无 RFP 流程，研究员六十秒可花掉一千万美元，几百万美元只是 pilot（13:31 节）。"
+          },
+          {
+            "label": "定价",
+            "text": "按 AHT 平均处理时间定价，staff 工程师时薪约 250 美元，数据占算力预算从百分之二三升到四到六（24:25 与 22:42 节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "后训练变厚使实验室需要更多高质量数据",
+          "G2i 用资深工程师建任务与 RL 环境",
+          "独占与共享价差形成定价分层",
+          "增长依赖前沿实验室持续加大数据预算"
+        ],
+        "weak": 3
+      },
+      "views": [
+        {
+          "group": "营收与采购",
+          "claims": [
+            {
+              "claim": "this year will be about 100 million, no VC backing",
+              "kind": "原话",
+              "anchor": "1:17",
+              "basis": "官方 VTT 1:17 节",
+              "evidence": [
+                {
+                  "label": "去年",
+                  "text": "last year we did 15 million，盈利公司。"
+                },
+                {
+                  "label": "预期",
+                  "text": "明年有望再翻三倍，仅五六家前沿客户。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "a researcher in 60 seconds can spend $10 million",
+              "kind": "原话",
+              "anchor": "13:31",
+              "basis": "官方 VTT 13:31 节",
+              "evidence": [
+                {
+                  "label": "流程",
+                  "text": "无竞争性 RFP，与企业 6 到 12 月采购相反。"
+                },
+                {
+                  "label": "pilot",
+                  "text": "几百万美元只是试点，大实验室移动很快。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "任务与定价",
+          "claims": [
+            {
+              "claim": "if you make them too hard, they become evals",
+              "kind": "原话",
+              "anchor": "7:24",
+              "basis": "官方 VTT 7:24 节",
+              "evidence": [
+                {
+                  "label": "难度",
+                  "text": "太易则无价值，要刚好超出模型当前能力几步。"
+                },
+                {
+                  "label": "工艺",
+                  "text": "既是科学也是艺术，训练资深工程师建 RL 环境。"
+                }
+              ]
+            },
+            {
+              "claim": "If you sell to one and it's exclusive, they're paying more",
+              "kind": "原话",
+              "anchor": "19:16",
+              "basis": "官方 VTT 19:16 节",
+              "evidence": [
+                {
+                  "label": "共享",
+                  "text": "off-the-shelf 数据卖给多家换折扣，是主模式。"
+                },
+                {
+                  "label": "对手",
+                  "text": "实验室有时买与对手相同数据集，竞争优势仅头部一两家居。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "G2i 按 AHT 平均处理时间定价，数据占算力预算上升",
+              "kind": "转述",
+              "anchor": "24:25",
+              "basis": "官方 VTT 24:25 与 22:42 节",
+              "evidence": [
+                {
+                  "label": "时薪",
+                  "text": "staff 软件工程师时薪约 250 美元，长程任务耗时久。"
+                },
+                {
+                  "label": "预算",
+                  "text": "数据占算力预算从 2% 到 3% 升到 4% 到 6%。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "市场结构",
+          "claims": [
+            {
+              "claim": "you're gonna see a lot more neo labs",
+              "kind": "原话",
+              "anchor": "18:00",
+              "basis": "官方 VTT 18:00 节",
+              "evidence": [
+                {
+                  "label": "格局",
+                  "text": "两三家数据商超十亿美元，其余多在十亿以下。"
+                },
+                {
+                  "label": "下一市场",
+                  "text": "机器人、3D 世界模型、CAD、机械工程、芯片设计。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "需求扩张",
+          "judgment": "训练数据需求随后训练加厚与闲置算力持续扩张。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪数据占算力预算能否从百分之二三升到四到六。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "市场仅五六家前沿客户，集中度高，预算波动会传导。"
+            }
+          ]
+        },
+        {
+          "theme": "下一市场",
+          "judgment": "机器人、3D 世界模型、CAD 与芯片设计是下一批数据市场。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "机器人数据可签六个月合同，工程类数据开始固化。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "客户集中",
+          "text": "G2i 客户仅五六家前沿实验室，两三家超十亿美元，单一客户预算收缩或自建数据团队会冲击营收。",
+          "step": 3
+        },
+        {
+          "label": "转写误差",
+          "text": "官方 beehiiv VTT 机器转写未经人工校对，数字与专有名词可能有 ASR 误差，原话以转写文本为准。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "Gabe Greenberg",
+          "kind": "person",
+          "role": "受访者",
+          "note": "G2i 创始人兼 CEO"
+        },
+        {
+          "name": "G2i",
+          "kind": "company",
+          "role": "任职机构",
+          "note": "训练数据与 RL 环境，无 VC 盈利"
+        },
+        {
+          "name": "swyx",
+          "kind": "person",
+          "role": "主持",
+          "note": "Latent Space 主理人"
+        },
+        {
+          "name": "Latent Space",
+          "kind": "media",
+          "role": "发布方"
+        },
+        {
+          "name": "Anthropic",
+          "kind": "company",
+          "role": "被讨论",
+          "note": "前沿实验室客户"
+        }
+      ],
+      "keywords": [
+        "训练数据",
+        "RL环境",
+        "独占数据",
+        "AHT定价",
+        "后训练",
+        "neo labs"
+      ],
+      "research": [
+        {
+          "topic": "bizmodel",
+          "text": "训练数据市场的独占价差与 AHT 定价，是 AI 上游生意的估值变量。"
+        }
+      ],
+      "stake": "Gabe Greenberg 是 G2i 创始人兼 CEO，G2i 无 VC 盈利，营收叙事服务于其市场扩张；Latent Space 为主持方。",
+      "uncertainty": "官方 beehiiv VTT 机器转写未经人工校对；营收为 Gabe 口径，明年三倍为预期非审计。",
+      "signals": {
+        "focus": {
+          "v": "infra",
+          "clear": false,
+          "why": "训练数据与 RL 环境属模型上游基础设施"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": true,
+          "why": "看好需求扩张并称明年有望翻三倍"
+        },
+        "voice": {
+          "v": "upstart",
+          "clear": false,
+          "why": "G2i 无 VC 年营收约亿美元估值未披露按声量"
+        }
+      }
+    },
+    {
+      "id": "it-3",
+      "title": "AI researchers debate what we should do next — Daniel Kokotajlo & Ege Erdil",
+      "title_zh": "AI 研究者辩论下一步：Kokotajlo 与 Ege Erdil",
+      "guest": "Daniel Kokotajlo、Ege Erdil",
+      "show": "Dwarkesh Podcast",
+      "published_at": "2026-11-27T23:07:25+08:00",
+      "form": "文章",
+      "access": "Dwarkesh 官方转写文章全文（含章节时间轴），经编辑整理",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://www.dwarkesh.com/p/daniel-kokotajlo-ege-erdil",
+        "format": "txt",
+        "source": "web",
+        "local": "transcripts/2026-11-28/dwarkesh-kokotajlo-erdil-pause.txt"
+      },
+      "topics": [
+        "narrative"
+      ],
+      "headline": "Kokotajlo 警示失控风险，Ege Erdil 认为暂停为时尚早",
+      "summary": {
+        "core": "Kokotajlo 认为三年内超级智能概率超五成、警示失控，Ege Erdil 估约两成、认为现在暂停公众仍不懂利害。",
+        "bullets": [
+          {
+            "label": "概率分歧",
+            "text": "纯软件奇点三年内发生概率，Ege 估约两成，Kokotajlo 认为超五成，双方承认数值分歧但定性都够严峻（开篇）。"
+          },
+          {
+            "label": "暂停之争",
+            "text": "Ege 认为现在暂停公众仍不懂利害，公共讨论会基于错误前提；Kokotajlo 主张买时间换对齐进展与社会觉醒（暂停时机节）。"
+          },
+          {
+            "label": "中国立场",
+            "text": "双方都认为若需全球条约让超级智能向善，应停止对抗中国（中国节）。"
+          },
+          {
+            "label": "明年预测",
+            "text": "Kokotajlo 预期明年出现超级智能，Ege 全面自动化中位数 2040 年，但明年 AI 可通关 Steam 任何游戏、以人类速度叠衣服（预测节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "纯软件奇点概率判断出现分歧",
+          "Kokotajlo 警示失控主张放缓买时间",
+          "Ege 认为暂停太早公众尚未觉醒",
+          "双方共识是文明需要认真应对方案"
+        ],
+        "weak": 1
+      },
+      "views": [
+        {
+          "group": "时间表分歧",
+          "claims": [
+            {
+              "claim": "10-20% likely to happen over the next three years",
+              "kind": "原话",
+              "anchor": "开篇",
+              "basis": "官方转写开篇",
+              "evidence": [
+                {
+                  "label": "对手",
+                  "text": "Kokotajlo 认为同一情景超过 50% 可能。"
+                },
+                {
+                  "label": "机制",
+                  "text": "固定算力与数据下 AI 自我改进的反馈循环。"
+                }
+              ]
+            },
+            {
+              "claim": "there will be misaligned AIs running the show",
+              "kind": "原话",
+              "anchor": "开篇",
+              "basis": "官方转写开篇",
+              "evidence": [
+                {
+                  "label": "前提",
+                  "text": "除非大幅放缓 AI 公司，否则几年内失控。"
+                },
+                {
+                  "label": "节点",
+                  "text": "认为 2027 年略大概率全面自动化 AI 研究。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "暂停之争",
+          "claims": [
+            {
+              "claim": "people are still not going to understand what’s at stake",
+              "kind": "原话",
+              "anchor": "暂停时机节",
+              "basis": "官方转写暂停时机节",
+              "evidence": [
+                {
+                  "label": "前提",
+                  "text": "现在暂停公共讨论仍基于错误前提。"
+                },
+                {
+                  "label": "态度",
+                  "text": "公众对 AI 与数据中心的反感是短视的厌恶。"
+                }
+              ]
+            },
+            {
+              "claim": "Kokotajlo 主张每多买一年时间换对齐进展与社会觉醒",
+              "kind": "转述",
+              "anchor": "暂停时机节",
+              "basis": "官方转写暂停时机节",
+              "evidence": [
+                {
+                  "label": "方案",
+                  "text": "AI Futures Project pacing scheme 延迟智能爆炸一年。"
+                },
+                {
+                  "label": "觉醒",
+                  "text": "AGI-pilling 社会与政府，参众议员开始表态。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "明年预测",
+          "claims": [
+            {
+              "claim": "Kokotajlo 预期明年超级智能，Ege 全面自动化中位数 2040 年",
+              "kind": "转述",
+              "anchor": "预测节",
+              "basis": "官方转写预测节",
+              "evidence": [
+                {
+                  "label": "Ege",
+                  "text": "明年 AI 可通关 Steam 任何游戏。"
+                },
+                {
+                  "label": "具身",
+                  "text": "明年 AI 控制机器人以人类速度完成叠衣服等任务。"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "觉醒节奏",
+          "judgment": "社会对超级智能的觉醒更依赖时间推移而非单纯暂停。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪未来十二到三十六个月政界与公众认知变化。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "若暂停由反大厂阵营推动，动机与风险认知错位。"
+            }
+          ]
+        },
+        {
+          "theme": "全球协调",
+          "judgment": "若需全球条约，停止对抗中国是超级智能向善的前提。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察美中 AI 治理对话是否重启。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "概率主观",
+          "text": "超级智能概率为两人主观估计，两成与五成分歧无客观校准，失控警示依赖高概率假设。",
+          "step": 1
+        },
+        {
+          "label": "整理稿",
+          "text": "Dwarkesh 官方转写文章经编辑整理，引语以刊发文本为准，章节锚为编者对应非逐句时间戳。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "Daniel Kokotajlo",
+          "kind": "person",
+          "role": "受访者",
+          "note": "AI Futures Project 作者，AI 2027/AI 2040，前 OpenAI"
+        },
+        {
+          "name": "Ege Erdil",
+          "kind": "person",
+          "role": "受访者",
+          "note": "Google DeepMind 研究者"
+        },
+        {
+          "name": "Dwarkesh Patel",
+          "kind": "person",
+          "role": "主持"
+        },
+        {
+          "name": "AI Futures Project",
+          "kind": "institution",
+          "role": "任职机构"
+        },
+        {
+          "name": "Google DeepMind",
+          "kind": "company",
+          "role": "任职机构"
+        }
+      ],
+      "keywords": [
+        "超级智能",
+        "软件奇点",
+        "暂停辩论",
+        "失控风险",
+        "全球条约",
+        "2027预测"
+      ],
+      "research": [
+        {
+          "topic": "narrative",
+          "text": "超级智能时间表与暂停辩论，是 AI 风险叙事与治理定位的核心分歧。"
+        }
+      ],
+      "stake": "Kokotajlo 属 AI Futures Project 倡导放缓，Ege 任职 Google DeepMind 偏谨慎，立场服务于各自风险叙事；Dwarkesh 为主持方。",
+      "uncertainty": "官方转写文章经编辑整理；概率与时间表为两人主观估计，章节锚为编者对应非逐句时间戳。",
+      "signals": {
+        "focus": {
+          "v": "model",
+          "clear": true,
+          "why": "全程谈模型能力时间表与递归自我改进"
+        },
+        "outlook": {
+          "v": "bear",
+          "clear": false,
+          "why": "Kokotajlo 警示失控 Ege 偏谨慎整体风险警示"
+        },
+        "voice": {
+          "v": "research",
+          "clear": false,
+          "why": "两位研究者分属 DeepMind 与 AI Futures Project"
+        }
+      }
+    },
+    {
+      "id": "it-4",
+      "title": "合思马春荃：AI 应用是不是一门好生意",
+      "title_zh": "合思马春荃：AI 应用是不是一门好生意",
+      "guest": "马春荃",
+      "show": "易论AI访谈（投资界转载）",
+      "published_at": "2026-11-27T08:30:00+08:00",
+      "form": "文章",
+      "access": "投资界转载易论AI访谈整理稿全文，含马春荃直接引语",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://news.pedaily.cn/20261127/144347.shtml",
+        "format": "txt",
+        "source": "web",
+        "local": "transcripts/2026-11-28/hesi-ma-chunquan-outcome-pricing.txt"
+      },
+      "topics": [
+        "bizmodel"
+      ],
+      "headline": "马春荃把 AI 应用好坏归于客户账与自身账两本账",
+      "summary": {
+        "core": "马春荃称 AI 应用是好生意但爆发时点未知，合思从按软件包收费改按单收费，一张报销单审核收十元，靠收敛场景降本留下利润。",
+        "bullets": [
+          {
+            "label": "两本账",
+            "text": "AI 应用好坏看两本账：客户省多少成本值不值得付钱，自己扣掉 Token 交付服务成本后能否留利润（开篇）。"
+          },
+          {
+            "label": "按单收费",
+            "text": "从一年二十万三十万软件包半年卖三单，改成按单收费，一张对私报销单审核收十元，财务负责人能算清账（收费节）。"
+          },
+          {
+            "label": "客户案例",
+            "text": "服务一家有两千家门店的上市服装连锁，改衣费审核省相当于三十五人工作量，一年六千多万改衣费至少省百分之五（案例节）。"
+          },
+          {
+            "label": "流水线",
+            "text": "AI 做生产力要往流水线走，连续执行一年看准确率稳定性出错比例能耗，判别准确率达标才收费（流水线节）。"
+          },
+          {
+            "label": "损益考核",
+            "text": "经营从考核收入转向看损益与续费续约，生产与研发分开算，生产控 Token 成本率实验室允许试错（经营节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "软件包定价让客户无法对应自身成本",
+          "合思改按单收费给出熟悉参照",
+          "收敛场景固定规则降低 Token 消耗",
+          "应用公司利润依赖客户持续续费"
+        ],
+        "weak": 3
+      },
+      "views": [
+        {
+          "group": "两本账与定价",
+          "claims": [
+            {
+              "claim": "客户可以拿你跟完成这项工作的人力成本比",
+              "kind": "原话",
+              "anchor": "收费节",
+              "basis": "投资界整理稿收费节",
+              "evidence": [
+                {
+                  "label": "算法",
+                  "text": "以前客户拿你跟另一个软件比，这笔账的算法变了。"
+                },
+                {
+                  "label": "参照",
+                  "text": "用 AI 马力类比蒸汽机，找客户熟悉的参照。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "比如一张对私报销单，审核收10元",
+              "kind": "原话",
+              "anchor": "收费节",
+              "basis": "投资界整理稿收费节",
+              "evidence": [
+                {
+                  "label": "旧模式",
+                  "text": "软件包一年 20 万 30 万，半年只卖三单。"
+                },
+                {
+                  "label": "判断",
+                  "text": "财务负责人知道人员成本，能算清划不划算。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "流水线与成本",
+          "claims": [
+            {
+              "claim": "AI做生产力，最后要往流水线的方向走",
+              "kind": "原话",
+              "anchor": "流水线节",
+              "basis": "投资界整理稿流水线节",
+              "evidence": [
+                {
+                  "label": "要求",
+                  "text": "执行一次与连续执行一年要求完全不同。"
+                },
+                {
+                  "label": "复核",
+                  "text": "人工抽样平行审核，判别准确率达标才收费。"
+                }
+              ]
+            },
+            {
+              "claim": "场景越泛，AI越需要自己探索，消耗也就越多",
+              "kind": "原话",
+              "anchor": "经营节",
+              "basis": "投资界整理稿经营节",
+              "evidence": [
+                {
+                  "label": "收敛",
+                  "text": "把能固定的规则与执行路径固定下来。"
+                },
+                {
+                  "label": "分账",
+                  "text": "生产控 Token 成本率，实验室允许试错。"
+                }
+              ]
+            },
+            {
+              "claim": "一个Agent客户一年能收几百万元，甚至上千万元，但项目很可能还是亏的",
+              "kind": "原话",
+              "anchor": "经营节",
+              "basis": "投资界整理稿经营节",
+              "evidence": [
+                {
+                  "label": "成本",
+                  "text": "不敢把 Token 成本放进去，销售就不敢卖。"
+                },
+                {
+                  "label": "损益",
+                  "text": "从项目到公司都要把利润算出来。",
+                  "infer": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "落地与位置",
+          "claims": [
+            {
+              "claim": "客户能够借助AI更快地实现需求，软件还会被Agent调用，逐渐成为底层设施",
+              "kind": "原话",
+              "anchor": "位置节",
+              "basis": "投资界整理稿位置节",
+              "evidence": [
+                {
+                  "label": "know-how",
+                  "text": "厂商过去未必真正掌握客户怎么想。"
+                },
+                {
+                  "label": "承接",
+                  "text": "设想共享财务中心一年 1000 万，用 800 万承接。"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "按结果付费",
+          "judgment": "AI 应用从卖软件转向按单与按结果付费，参照人力成本。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪合思续费续约与场景扩展能否覆盖获客竞争。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "新签项目价格压力大，初期不亏已不错，利润靠存量。"
+            }
+          ]
+        },
+        {
+          "theme": "承接业务",
+          "judgment": "直接承接客户共享财务中心是下一步设想，需更强专业能力。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察能否以低于客户自运营成本承接并交付结果。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "续费前提",
+          "text": "按单收费利润依赖客户持续续费与场景扩展，新签价格战下初期不亏已不错，存量流失会推翻损益账。",
+          "step": 3
+        },
+        {
+          "label": "整理稿",
+          "text": "投资界转载易论AI访谈整理稿，引语经编辑加工，原话以刊发文本为准。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "马春荃",
+          "kind": "person",
+          "role": "受访者",
+          "note": "合思创始人兼 CEO"
+        },
+        {
+          "name": "合思",
+          "kind": "company",
+          "role": "任职机构",
+          "note": "费控报销转智能财务与商旅"
+        },
+        {
+          "name": "易论AI",
+          "kind": "media",
+          "role": "主持"
+        },
+        {
+          "name": "投资界",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "按单收费",
+        "两本账",
+        "AI马力",
+        "流水线",
+        "Token成本",
+        "FDE",
+        "续费续约"
+      ],
+      "research": [
+        {
+          "topic": "bizmodel",
+          "text": "AI 应用按结果付费与损益考核，是 SaaS 转 AI 的商业模式验证。"
+        }
+      ],
+      "stake": "马春荃是合思创始人兼 CEO，合思从 SaaS 转 AI 应用，按单收费叙事服务于其商业合理性；易论AI为主持方，投资界转载。",
+      "uncertainty": "投资界转载易论AI访谈整理稿，引语经编辑加工；客户案例与省钱比例为马春荃口径，非审计。",
+      "signals": {
+        "focus": {
+          "v": "app",
+          "clear": true,
+          "why": "全程谈 AI 应用定价与商业模式"
+        },
+        "outlook": {
+          "v": "constructive",
+          "clear": true,
+          "why": "肯定是好生意但爆发时点未知"
+        },
+        "voice": {
+          "v": "upstart",
+          "clear": false,
+          "why": "合思费控 SaaS 转 AI 估值未披露按声量"
+        }
+      }
+    },
+    {
+      "id": "it-5",
+      "title": "收到“零元大礼包”，东易日盛的算力故事成色几何？",
+      "title_zh": "东易日盛零元受赠算力资产，估值故事成色几何",
+      "guest": "东易日盛人士、分析人士",
+      "show": "界面新闻（张艺）",
+      "published_at": "2026-11-28T11:15:00+08:00",
+      "form": "文章",
+      "access": "界面新闻分析稿全文（张艺），含东易日盛人士独家回应与分析人士引述",
+      "access_level": "full",
+      "transcript": {
+        "url": "https://www.jiemian.com/article/15383555.html",
+        "format": "txt",
+        "source": "web",
+        "local": "transcripts/2026-11-28/dongyirisheng-compute-story.txt"
+      },
+      "topics": [
+        "capital"
+      ],
+      "headline": "界面新闻析东易日盛零元算力故事，估值改变利润待验证",
+      "summary": {
+        "core": "界面新闻析东易日盛零元受赠华著智算 85% 股权，标的营收为零负利润，业绩承诺 2027 年起算，转型算力改变估值方式但利润待验证。",
+        "bullets": [
+          {
+            "label": "零元受赠",
+            "text": "华著集团无偿捐赠华著智算 85% 股权并捐 2000 万现金，交易 0 元不附义务，是重整承诺到期履约（开篇）。"
+          },
+          {
+            "label": "资产成色",
+            "text": "华著智算 2026 上半年营收为零、净利润负 75.90 万，资产负债率 85%，净资产仅 1650.42 万（财务节）。"
+          },
+          {
+            "label": "规划",
+            "text": "和林格尔智算中心规划总投资 27 亿、总机柜 5040 架、8.4 万 P，一期 1008 架，号称华北最大单体 GPU 智算中心之一（规划节）。"
+          },
+          {
+            "label": "业绩承诺",
+            "text": "华著集团承诺一期自 2027 年起连续三年净利润不为负，亏损现金补偿，但起算 2027 不覆盖 2026 并表亏损（承诺节）。"
+          },
+          {
+            "label": "母公司",
+            "text": "东易日盛前三季度营收 5.49 亿亏约 5000 万，经营现金流负 2.40 亿，扣非连亏四年，2000 万捐赠远不能解渴（财务节）。"
+          }
+        ]
+      },
+      "logic": {
+        "steps": [
+          "重整承诺到期触发零元资产注入",
+          "标的零营收负利润尚未投产",
+          "业绩承诺给出下限保护但有时间差",
+          "估值改变能否兑现回归利润本身"
+        ],
+        "weak": 3
+      },
+      "views": [
+        {
+          "group": "零元受赠",
+          "claims": [
+            {
+              "claim": "华著集团无偿捐赠华著智算85%股权并捐2000万现金",
+              "kind": "转述",
+              "anchor": "开篇",
+              "basis": "界面新闻开篇",
+              "evidence": [
+                {
+                  "label": "对价",
+                  "text": "交易金额 0 元，不附带任何义务。"
+                },
+                {
+                  "label": "来源",
+                  "text": "重整承诺到期履约，截止 2026 年 12 月 21 日。"
+                }
+              ]
+            },
+            {
+              "claim": "现在基建、土建都已经基本上建完了",
+              "kind": "原话",
+              "anchor": "回应节",
+              "basis": "界面新闻东易日盛人士回应",
+              "evidence": [
+                {
+                  "label": "进场",
+                  "text": "之后根据客户需求进场，设备后置。"
+                },
+                {
+                  "label": "订单",
+                  "text": "有客户交付的订单才有产出，订单关注公告。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "资产成色",
+          "claims": [
+            {
+              "claim": "华著智算2026上半年营收为零净利润负75.90万",
+              "kind": "数据",
+              "anchor": "财务节",
+              "basis": "界面新闻财务节",
+              "evidence": [
+                {
+                  "label": "上年",
+                  "text": "2025 年营收 1.51 万，净利润负 162.12 万。"
+                },
+                {
+                  "label": "负债",
+                  "text": "资产 1.10 亿负债 0.93 亿，负债率 85%，净资产 1650.42 万。"
+                }
+              ]
+            },
+            {
+              "claim": "和林格尔智算中心规划总投资27亿总机柜5040架8.4万P",
+              "kind": "数据",
+              "anchor": "规划节",
+              "basis": "界面新闻规划节",
+              "evidence": [
+                {
+                  "label": "一期",
+                  "text": "一期 1.56 万平米 1008 架机柜 1.6 万 P。"
+                },
+                {
+                  "label": "二期",
+                  "text": "二期 6.04 万平米 4032 架，整体华北最大之一。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "估值与风险",
+          "claims": [
+            {
+              "claim": "转型算力改变公司估值方式，利润贡献仍在后面",
+              "kind": "分析",
+              "anchor": "估值节",
+              "basis": "界面新闻分析人士引述",
+              "evidence": [
+                {
+                  "label": "市场",
+                  "text": "股价连收两个涨停，收盘 8.36 元市值 79.5 亿。"
+                },
+                {
+                  "label": "时间差",
+                  "text": "业绩承诺起算 2027，不覆盖 2026 并表亏损。",
+                  "infer": true
+                }
+              ]
+            },
+            {
+              "claim": "东易日盛前三季度营收5.49亿亏约5000万经营现金流负2.40亿",
+              "kind": "转述",
+              "anchor": "财务节",
+              "basis": "界面新闻财务节",
+              "evidence": [
+                {
+                  "label": "历史",
+                  "text": "扣非归母净利润连续四年亏损。"
+                },
+                {
+                  "label": "资金",
+                  "text": "货币资金 5.70 亿，资金筹措存在不确定性。"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "prospects": [
+        {
+          "theme": "估值兑现",
+          "judgment": "零元算力门票改变估值方式，真正支撑估值仍回归利润。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "跟踪一期何时投产破零、2027 年业绩承诺兑现。",
+              "infer": true
+            },
+            {
+              "label": "边界",
+              "text": "服务器采购是资本开支大头，母公司现金流不支持大额投入。"
+            }
+          ]
+        },
+        {
+          "theme": "供给竞争",
+          "judgment": "算力供给激增后行业竞争加剧，高毛利可能收窄。",
+          "infer": true,
+          "details": [
+            {
+              "label": "检验节点",
+              "text": "观察算力价格与下游需求能否维持坚挺。",
+              "infer": true
+            }
+          ]
+        }
+      ],
+      "risks": [
+        {
+          "label": "兑现前提",
+          "text": "估值改变依赖标的投产与利润兑现，标的零营收负利润、母公司现金流紧张，业绩承诺起算 2027 不覆盖今年亏损。",
+          "step": 3
+        },
+        {
+          "label": "分析稿",
+          "text": "界面新闻为分析稿含公司回应，引语经编辑加工，财务数据以公告口径为准。"
+        }
+      ],
+      "entities": [
+        {
+          "name": "张艺",
+          "kind": "person",
+          "role": "作者",
+          "note": "界面新闻原创新闻记者"
+        },
+        {
+          "name": "东易日盛",
+          "kind": "company",
+          "role": "被讨论",
+          "note": "002713.SZ，家装转算力"
+        },
+        {
+          "name": "华著集团",
+          "kind": "company",
+          "role": "被讨论",
+          "note": "控股股东，捐赠方"
+        },
+        {
+          "name": "张建华",
+          "kind": "person",
+          "role": "被讨论",
+          "note": "东易日盛新实控人"
+        },
+        {
+          "name": "界面新闻",
+          "kind": "media",
+          "role": "发布方"
+        }
+      ],
+      "keywords": [
+        "零元受赠",
+        "算力中心",
+        "业绩承诺",
+        "估值方式",
+        "重整",
+        "和林格尔"
+      ],
+      "research": [
+        {
+          "topic": "capital",
+          "text": "传统企业零元注入算力资产的估值重构与业绩兑现，是 A 股 AI 资本叙事样本。"
+        }
+      ],
+      "stake": "界面新闻张艺为作者，东易日盛人士回应服务于公司转型叙事，分析人士引述提供估值视角；控股股东华著集团为捐赠方。",
+      "uncertainty": "界面新闻分析稿含公司回应，引语经编辑加工；标的投产与订单进度公司未完整披露，财务以公告口径为准。",
+      "signals": {
+        "focus": {
+          "v": "infra",
+          "clear": true,
+          "why": "核心资产为和林格尔 GPU 智算中心"
+        },
+        "outlook": {
+          "v": "cautious",
+          "clear": false,
+          "why": "零营收负利润估值待业绩验证"
+        },
+        "voice": {
+          "v": "research",
+          "clear": false,
+          "why": "作者张艺界面新闻分析多方引述"
+        }
+      }
+    }
+  ],
+  "news_leads": [
+    {
+      "topic": "embodied",
+      "title": "GXO 2027 年加速部署人形机器人",
+      "outlet": "The Robot Report",
+      "url": "https://www.therobotreport.com/gxo-doubling-down-on-robotics-in-2027/",
+      "published_at": "2026-11-27T21:56:43+08:00",
+      "fact": "GXO 计划 2027 年在全美加速部署自适应技术，与 Apptronik 四年内全球部署至多 1000 台 Apollo，效率达人类基准 96%。",
+      "why": "人形机器人物流部署规模与效率基准，可追 ROI 兑现。",
+      "follow": "GXO 2027 部署进度与 Apptronik Apollo 千台 rollout。"
+    },
+    {
+      "topic": "embodied",
+      "title": "中集车辆东莞 A3 机器人产线投产",
+      "outlet": "界面新闻",
+      "url": "https://www.jiemian.com/article/15386064.html",
+      "published_at": "2026-11-28T14:36:28+08:00",
+      "fact": "中集车辆东莞 LTP 中心第二条机器人产线 A3 于 11 月 26 日点火投产，规划 A5、A3、A1 三条产线分服务欧洲、全球南方、国内。",
+      "why": "机器人产线分市场布局与效率数据，可追商用车制造落地。",
+      "follow": "东莞 A1 产线建设与三条产线产能爬坡。"
+    },
+    {
+      "topic": "embodied",
+      "title": "加州理工研发纳米机器人 BrainBot 递药",
+      "outlet": "IT之家",
+      "url": "https://www.ithome.com/1/033/798.htm",
+      "published_at": "2026-11-28T09:04:32+08:00",
+      "fact": "加州理工研发纳米机器人 BrainBot，可随血液循环突破血脑屏障向脑内递药，为脑癌治疗提供新路径。",
+      "why": "微纳机器人突破血脑屏障，是医疗具身的前沿方向。",
+      "follow": "BrainBot 动物实验与临床转化进度。"
+    }
+  ],
+  "excluded": [
+    "鹿明曹俊亮高交会对话（现金流）Bing 三次误配旧文（chinadaily 六月 Prime R0、eastmoney 八月两大基础设施），未取到正确 sohu 原文，放弃。",
+    "众擎 10 亿生态计划（量子位 11-27 报道）事件为 11-25 全球开发者大会，超窗且与 11-26 期众擎线索重叠，排除。",
+    "王仲远东财版、史元春驱动中国版与 11-26/11-27 期重复，排除。",
+    "20VC×David Paffenholz（Juicebox）与 Hard Fork×Terence Tao 因 YouTube RSS 失败未取转写；Big Technology 周新闻评论、疯投圈医美、TBPN 黑五、a16z Tinder 重播非 AI 或重播排除。",
+    "AI Engineer Chinmay Goyal 16 分短片 <20 分钟排除；Michelle Chen Cloudflare 20 分未取字幕；心眸郭于晨、三一矿山机器人 URL 未解析。",
+    "阶跃星辰等融资新闻归研究日报；SemiAnalysis Trainium3 技术研报、Clouded Judgement 与 Not Boring 周报排除。"
+  ],
+  "method": "窗口 2026-11-27 15:30 → 2026-11-28 15:30（北京时间），候选 82 条（播客 9／视频 2／文章 7／网媒 16／新闻 20／研报 8／电话会 20／微信 0）。取得数据堂新华网专访、合思投资界整理稿、东易日盛界面分析稿全文；G2i 官方 beehiiv VTT 机器转写（32 分钟）、Dwarkesh 官方转写文章。鹿明/心眸/三一 URL 未解析放弃；众擎事件超窗排除。工具预检全部可用，无降级。",
+  "run": {
+    "candidates": {
+      "podcast": 9,
+      "video": 2,
+      "article": 7,
+      "web": 16,
+      "news": 20,
+      "report": 8,
+      "call": 20,
+      "total": 82
+    },
+    "transcripts": {
+      "it-1 数据堂": "新华网专访全文",
+      "it-2 G2i": "官方 beehiiv VTT 机器转写",
+      "it-3 Dwarkesh": "官方转写文章",
+      "it-4 合思": "投资界整理稿全文",
+      "it-5 东易日盛": "界面新闻分析稿全文"
+    }
+  }
+}
