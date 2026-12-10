@@ -1,0 +1,12 @@
+{
+  "name": "beyond-token",
+  "interface": { "displayName": "Token之上" },
+  "plugins": [
+    {
+      "name": "beyond-token",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

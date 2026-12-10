@@ -1,0 +1,27 @@
+{
+  "name": "beyond-token",
+  "version": "0.4.0",
+  "description": "Token之上：每日访谈简报的只读查询。列简报、读条目、搜索、看议题交锋与 AI 总结。",
+  "author": { "name": "zhangqin" },
+  "homepage": "https://github.com/qinzhangqin/Beyond-Token",
+  "repository": "https://github.com/qinzhangqin/Beyond-Token",
+  "license": "MIT",
+  "keywords": ["briefing", "interviews", "board", "mcp", "read-only"],
+  "skills": "./skills/",
+  "mcpServers": "./.codex-mcp.json",
+  "interface": {
+    "displayName": "Token之上",
+    "shortDescription": "每日访谈简报：列简报、读条目、搜索、议题交锋",
+    "longDescription": "Token之上把每天的播客、视频和长文访谈整理成成稿简报（briefing/data/*.brief.json）。这个插件提供只读的 MCP 工具：列出最近几期、读一期或一条全文、按词搜索、看不同受访者对同一问题的相反判断及 AI 总结。数据目录用 node bin/beyond-token.mjs config --data <绝对路径> 设置。",
+    "developerName": "zhangqin",
+    "category": "Productivity",
+    "capabilities": ["Read"],
+    "defaultPrompt": [
+      "看看最新一期 Token之上简报",
+      "这周的访谈里关于灵巧手说了什么",
+      "列出议题交锋，并讲讲分歧最大的那个"
+    ],
+    "composerIcon": "./icon.svg",
+    "logo": "./icon.svg"
+  }
+}

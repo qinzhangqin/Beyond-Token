@@ -1,10 +1,12 @@
 /**
- * Host half of Beyond-Token (Token之上), V0.1.
+ * Host half of Beyond-Token (Token之上) for DSH.
  *
- * A read-only briefing board data service. One exact Fetch route:
+ * A thin adapter over the shared data core `board-host.js`, the same file the
+ * Orca plugin loads. One exact Fetch route:
  *   GET /api/beyond-token/board
- * reads `briefing/data/*.brief.json` and returns JSON the Web page renders
- * directly. Two data sources:
+ * This file only decides *which* briefing directory to read and turns that into
+ * the core's `env` (see docs/host-contract.md); every brief, topics.json,
+ * debates.json and site/ read happens in `board-host.js`. Three sources:
  *   - direct mode: `config.dataDir` points at a directory of *.brief.json;
  *   - workspace mode: scan registered workspaces (newest first) for
  *     `<workspace>/briefing/data`, pick the first one that has briefs.
@@ -15,7 +17,47 @@
  * LLM, and a running turn is never interrupted.
  */
 import { basename, dirname, isAbsolute, join } from 'node:path';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+/** The shared core, next to this file. */
+const BOARD_HOST_URL = new URL('./board-host.js', import.meta.url);
+
+/**
+ * Load the shared core exactly the way the Orca worker does: read the CommonJS
+ * source and run it through `new Function('module', 'exports', 'require', …)`.
+ * The package is `type: module`, so `board-host.js` cannot be imported or
+ * required directly; this keeps one loading path for every host.
+ * @param {string|URL} [file] - the core's location.
+ * @returns {{ api: Function, hasBriefs: Function, readBoard: Function }} the core's exports.
+ */
+export function loadBoardHost(file = BOARD_HOST_URL) {
+  const source = readFileSync(file, 'utf8');
+  const module = { exports: {} };
+  new Function('module', 'exports', 'require', source)(module, module.exports, createRequire(file));
+  return module.exports;
+}
+
+/** The core, loaded once on first use so a broken file surfaces as a 500 on the route. */
+let core = null;
+function boardHost() {
+  if (core === null) core = loadBoardHost();
+  return core;
+}
+
+/** HTTP status for each failure code the core can return. */
+const CORE_STATUS = {
+  'board-missing': 404,
+  'board-empty': 404,
+  'board-no-datadir': 400,
+  'unknown-route': 404,
+  'bad-param': 400,
+  'brief-not-found': 404,
+  'item-not-found': 404,
+};
+
+/** Where a DSH user fixes the data directory; goes into the core's board-missing message. */
+const SETUP_HINT = '请确认配置了数据目录（config.dataDir），或工作区里有 briefing/data。';
 
 /** Host services this plugin needs; when one is absent the plugin stays inactive. */
 export const inject = ['connection', 'workspaceRegistry', 'sessions', 'workingDirectory'];
@@ -184,53 +226,19 @@ async function projectForKey(ctx, key) {
 }
 
 /**
- * Read the cross-interview debates file (`briefing/debates.json`).
- * A missing file is normal (the board just omits the block): `debates` is null
- * and no warning. An unreadable or malformed file is also null, but leaves a
- * warning so the page can say why the block is gone.
- * @param {string} file - absolute path to debates.json.
- * @returns {Promise<{ debates: object|null, warning: string|null }>} the parsed file and an optional warning.
+ * The core env for a project whose briefing lives at `<project.path>/briefing`.
+ * @param {{ key: string, path: string }} project - a resolved project.
+ * @returns {object} the env passed to board-host.js.
  */
-async function readDebates(file) {
-  let text;
-  try {
-    text = await readFile(file, 'utf8');
-  } catch (cause) {
-    if (cause?.code === 'ENOENT') return { debates: null, warning: null };
-    return { debates: null, warning: `debates.json：${cause?.code ?? cause?.message ?? '读取失败'}，议题交锋已跳过` };
-  }
-  try {
-    const parsed = JSON.parse(text);
-    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.debates)) {
-      return { debates: parsed, warning: null };
-    }
-    return { debates: null, warning: 'debates.json：缺少 debates 数组，议题交锋已跳过' };
-  } catch (cause) {
-    return { debates: null, warning: `debates.json：${cause?.message ?? '解析失败'}，议题交锋已跳过` };
-  }
-}
-
-/**
- * Absolute locations the page needs to cite local files (the summary prompt links
- * each debate side to `data/<date>.brief.json` and, when rendered, `site/<date>.html`).
- * Paths come from the Host so a Mac and the VM each produce their own.
- * @param {string} briefingDir - absolute `briefing/` directory.
- * @param {string} dataDir - absolute directory holding *.brief.json.
- * @returns {Promise<{ dataDir: string, briefingDir: string, siteDir: string, siteDates: string[] }>} the paths.
- */
-async function readPaths(briefingDir, dataDir) {
-  const siteDir = join(briefingDir, 'site');
-  let siteDates = [];
-  try {
-    siteDates = (await readdir(siteDir))
-      .filter((name) => /^\d{4}-\d{2}-\d{2}\.html$/.test(name))
-      .map((name) => name.slice(0, 10))
-      .sort()
-      .reverse();
-  } catch {
-    siteDates = [];
-  }
-  return { dataDir, briefingDir, siteDir, siteDates };
+function workspaceEnv(project) {
+  const briefingDir = join(project.path, 'briefing');
+  return {
+    dataDir: join(briefingDir, 'data'),
+    briefingDir,
+    topicsPath: join(briefingDir, 'topics.json'),
+    favoritesPath: join(briefingDir, 'favorites.json'),
+    project,
+  };
 }
 
 /**
@@ -284,29 +292,20 @@ export function apply(ctx, config = {}) {
             const explicitKey = url.searchParams.get('projectKey');
             const sessionId = url.searchParams.get('sessionId') ?? undefined;
             const dataDirOf = (entry) => join(entry.path, 'briefing', 'data');
-            const hasBriefs = async (entry) => {
-              try {
-                const list = await readdir(dataDirOf(entry));
-                return list.some((name) => name.endsWith('.brief.json'));
-              } catch {
-                return false;
-              }
-            };
+            const host = boardHost();
 
             /*
              * 看板是独立应用：默认不跟会话走。
              * 显式传 projectKey 或 sessionId 时优先认（用于调试或对照）；
              * 否则配置了 config.dataDir 就直读该目录；
              * 再否则按「有简报的工作区」解析（registry.list 顺序即最近登记优先）。
+             * 这里只解析出目录，读数据交给共享核心 board-host.js。
              */
             const explicitProject = (explicitKey !== null && explicitKey !== '')
               || (typeof sessionId === 'string' && sessionId !== '');
-            let project = null;
-            let dataDir;
-            let topicsFile;
-            let debatesFile;
-            let briefingDir;
+            let env;
             if (explicitProject) {
+              let project = null;
               if (explicitKey !== null && explicitKey !== '') {
                 project = await projectForKey(ctx, explicitKey);
               } else if (typeof sessionId === 'string' && sessionId !== '') {
@@ -315,24 +314,25 @@ export function apply(ctx, config = {}) {
               if (project === null) {
                 return failure(409, 'board-no-project', '显式项目参数没有解析到工作区：请检查 projectKey/sessionId，或去掉参数改用默认数据目录（config.dataDir）或工作区扫描。');
               }
-              dataDir = dataDirOf(project);
-              topicsFile = join(project.path, 'briefing', 'topics.json');
-              debatesFile = join(project.path, 'briefing', 'debates.json');
+              env = workspaceEnv(project);
             } else if (directMode) {
-              dataDir = configuredDir;
-              const parent = dirname(dataDir);
-              project = makeProject({ title: basename(parent) || parent, path: parent });
-              topicsFile = configuredTopics !== '' && isAbsolute(configuredTopics)
-                ? configuredTopics
-                : join(dataDir, '..', 'topics.json');
-              debatesFile = join(dataDir, '..', 'debates.json');
-              briefingDir = parent;
+              const parent = dirname(configuredDir);
+              env = {
+                dataDir: configuredDir,
+                briefingDir: parent,
+                topicsPath: configuredTopics !== '' && isAbsolute(configuredTopics)
+                  ? configuredTopics
+                  : join(configuredDir, '..', 'topics.json'),
+                favoritesPath: join(parent, 'favorites.json'),
+                project: makeProject({ title: basename(parent) || parent, path: parent }),
+              };
             } else {
               const listed = await ctx.workspaceRegistry.list();
               const candidates = (Array.isArray(listed) ? listed : [])
                 .map((workspace) => makeProject({ workspaceId: workspace.id, title: workspace.title, path: workspace.path }));
+              let project = null;
               for (const entry of candidates) {
-                if (await hasBriefs(entry)) {
+                if (await host.hasBriefs(dataDirOf(entry))) {
                   project = entry;
                   break;
                 }
@@ -340,69 +340,17 @@ export function apply(ctx, config = {}) {
               if (project === null) {
                 return failure(404, 'board-no-data', '已登记的工作区里都没有 briefing/data：请配置 config.dataDir 指向数据目录，或在工作区里准备 briefing/data。');
               }
-              dataDir = dataDirOf(project);
-              topicsFile = join(project.path, 'briefing', 'topics.json');
-              debatesFile = join(project.path, 'briefing', 'debates.json');
+              env = workspaceEnv(project);
             }
 
-            let names;
-            try {
-              names = await readdir(dataDir);
-            } catch (cause) {
-              // 目录可能被移动或重建：把实际尝试过的绝对路径写进错误，便于自助排查。
-              return failure(
-                404,
-                'board-missing',
-                `「${project.title}」里没有可读的简报数据目录（${dataDir}）。请确认配置了数据目录（config.dataDir），或工作区里有 briefing/data。原因：${cause?.code ?? cause?.message ?? 'unknown'}。`,
-              );
-            }
-            const files = names.filter((name) => name.endsWith('.brief.json')).sort().reverse();
-            if (files.length === 0) {
-              return failure(404, 'board-empty', `「${project.title}」的数据目录里还没有成稿简报：请先准备 *.brief.json。目录：${dataDir}。`);
-            }
-
-            const days = [];
-            // 单份成稿坏掉不该拖垮整块看板，但也不能静默：把坏文件名回传给前端提示。
-            const warnings = [];
-            for (const name of files.slice(0, 90)) {
-              try {
-                const brief = JSON.parse(await readFile(join(dataDir, name), 'utf8'));
-                if (brief && typeof brief.date === 'string' && Array.isArray(brief.items)) {
-                  days.push(brief);
-                } else {
-                  warnings.push(`${name}：缺少 date 或 items，已跳过`);
-                }
-              } catch (cause) {
-                warnings.push(`${name}：${cause?.code ?? cause?.message ?? '解析失败'}，已跳过`);
-              }
-            }
-
-            let topics = {};
-            try {
-              topics = JSON.parse(await readFile(topicsFile, 'utf8'));
-            } catch {
-              topics = {};
-            }
-
-            /* 议题交锋：缺文件时不显示这一块；坏文件同样不显示，但进 warnings。 */
-            const debated = await readDebates(debatesFile);
-            if (debated.warning) warnings.push(debated.warning);
-            const paths = await readPaths(briefingDir ?? join(project.path, 'briefing'), dataDir);
-
-            return json({
-              ok: true,
-              value: {
-                project,
-                dataDir,
-                generatedAt: new Date().toISOString(),
-                topics,
-                debates: debated.debates,
-                paths,
-                days,
-                warnings,
-                fileCount: files.length,
-              },
+            const answer = await host.api('board', {
+              method: request.method,
+              params: Object.fromEntries(url.searchParams),
+              env: { ...env, setupHint: SETUP_HINT, now: new Date().toISOString() },
             });
+            if (answer && answer.ok === true) return json(answer);
+            const code = answer?.error?.code ?? 'internal';
+            return json(answer, CORE_STATUS[code] ?? 500);
           }),
         }),
       );

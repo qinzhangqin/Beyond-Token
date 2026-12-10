@@ -6,3 +6,5 @@ node_modules/
 # 截图（如 orca plugin shot --out shot.png）
 /*.png
 /orca-plugin/*.png
+# 快照命令的默认输出（node bin/beyond-token.mjs snapshot 不带 --out 时写到当前目录）
+/beyond-token-*.html

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "beyond-token": {
+      "command": "node",
+      "args": ["./bin/beyond-token.mjs", "serve"],
+      "cwd": ".",
+      "env_vars": ["BEYOND_TOKEN_DATA_DIR", "XDG_CONFIG_HOME"]
+    }
+  }
+}

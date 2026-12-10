@@ -1,0 +1,18 @@
+{
+  "name": "beyond-token",
+  "version": "0.4.0",
+  "description": "Token之上：每日访谈简报的只读查询。列简报、读条目、搜索、看议题交锋与 AI 总结；/token-board 一键查看。",
+  "author": { "name": "zhangqin" },
+  "homepage": "https://github.com/qinzhangqin/Beyond-Token",
+  "repository": "https://github.com/qinzhangqin/Beyond-Token",
+  "license": "MIT",
+  "keywords": ["briefing", "interviews", "board", "mcp", "read-only"],
+  "userConfig": {
+    "dataDir": {
+      "type": "directory",
+      "title": "简报数据目录",
+      "description": "briefing/data 的绝对路径（存放 *.brief.json）。不填时 MCP server 会读 beyond-token config 写的设置文件，再没有就提示怎么设置。",
+      "required": false
+    }
+  }
+}

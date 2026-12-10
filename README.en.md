@@ -23,6 +23,7 @@ falls back to the legacy (`thesis`/`chain`/`points`) path. Each item carries `si
 - DSH desktop `>=0.2.1-rc.4` (see `engines.dsh` in `package.json`).
 - Client platform: web. The host half depends only on `connection`, `workspaceRegistry`, `sessions`,
   and `workingDirectory`.
+- For the MCP server or the static snapshot: Node `>=18`.
 - For the Orca plugin: Orca `>=1.4.274` (see `engines.orca` in `orca-plugin/orca-plugin.json`).
 
 ## Install
@@ -72,6 +73,122 @@ repository code needs no reinstall.
 
 The plugin ships no default paths. If either field is empty or not an absolute path, the panel does not load the board
 and shows one message saying which field is missing and where to fill it in.
+
+### AI clients (MCP)
+
+The repository ships a stdio MCP server (`bin/beyond-token.mjs serve`). It reads data through the same `board-host.js`
+as DSH and Orca, has no third-party dependencies and needs Node 18 or later. Every tool is read-only; parameters only
+filter data that has already been read and never become file paths. Tools meant for the model return Markdown only,
+and every list takes a `limit`.
+
+| Tool | Purpose |
+|---|---|
+| `list_briefs` | Recent issues: date, item count, lead headline, theme of the day (`limit` defaults to 14) |
+| `get_brief` | One issue's contents (`date` defaults to the latest), or one item in full with `item_id` |
+| `get_debates` | Debates and the weekly overview (`status`: active / cooling / all) |
+| `get_debate_summary` | One debate's sides and its AI summary; a stale summary comes with the board's Copy prompt text |
+| `search` | Find items by words, optionally by topic and date range |
+| `open_board` | Opens the board UI; clients without UI support get the latest issue and the snapshot command |
+| `board_data` | For the board UI only (`visibility: ["app"]`); listed only to clients that declare MCP Apps support; `days` defaults to 30, max 90 |
+
+**Set the data folder first.** There is no default path; until it is set, every tool returns instructions. Pick one
+(highest priority first):
+
+1. the command-line flag `--data /absolute/path/briefing/data`;
+2. the environment variable `BEYOND_TOKEN_DATA_DIR` (put it in the client's MCP config);
+3. a settings file: `node bin/beyond-token.mjs config --data /absolute/path/briefing/data` writes `~/.config/beyond-token/config.json`.
+
+Below, replace `<repo>` with this repository's absolute path and `<data>` with the absolute path to `briefing/data`.
+
+#### Claude Code: plugin (recommended)
+
+The plugin bundles the MCP server, the `beyond-token` skill and the `/token-board` command. Install and set the data folder in one go:
+
+```sh
+claude plugin marketplace add qinzhangqin/Beyond-Token
+claude plugin install beyond-token@beyond-token --config dataDir=<data>
+```
+
+Inside Claude Code you can instead run `/plugin marketplace add qinzhangqin/Beyond-Token` and
+`/plugin install beyond-token@beyond-token`, then `/plugin configure beyond-token@beyond-token`. To change the folder later:
+`echo '{"dataDir":"<data>"}' | claude plugin configure beyond-token@beyond-token --values-stdin`, then restart Claude Code.
+To try a local checkout: `claude --plugin-dir <repo>`. `/token-board` with no argument reads the latest issue; a date reads
+that issue; 议题 (debates) lists the debates; 快照 (snapshot) writes the static page; anything else is a search.
+
+#### Claude Code: MCP server only
+
+```sh
+claude mcp add beyond-token -s user -e BEYOND_TOKEN_DATA_DIR=<data> -- node <repo>/bin/beyond-token.mjs serve
+```
+
+#### Codex: the CLI, IDE extension and desktop app share one config
+
+```sh
+codex mcp add beyond-token --env BEYOND_TOKEN_DATA_DIR=<data> -- node <repo>/bin/beyond-token.mjs serve
+```
+
+The equivalent `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.beyond-token]
+command = "node"
+args = ["<repo>/bin/beyond-token.mjs", "serve"]
+
+[mcp_servers.beyond-token.env]
+BEYOND_TOKEN_DATA_DIR = "<data>"
+```
+
+It also installs as a Codex plugin with the same skill: `codex plugin marketplace add qinzhangqin/Beyond-Token`, then
+`codex plugin add beyond-token@beyond-token`. Codex plugins have no install-time settings, so set the folder with `config --data`.
+
+#### Claude Desktop: the board in the conversation
+
+Claude Desktop supports MCP Apps, so `open_board` shows the full board in the conversation. Edit
+`~/Library/Application Support/Claude/claude_desktop_config.json` (on Windows under `%APPDATA%\Claude\`):
+
+```json
+{
+  "mcpServers": {
+    "beyond-token": {
+      "command": "<absolute path to node>",
+      "args": ["<repo>/bin/beyond-token.mjs", "serve"],
+      "env": { "BEYOND_TOKEN_DATA_DIR": "<data>" }
+    }
+  }
+}
+```
+
+GUI apps usually do not get your shell's `PATH`, so use the absolute path that `which node` prints. Save, quit Claude
+Desktop completely, reopen it, and ask it to open the Token之上 board.
+
+#### Static snapshot: any terminal
+
+```sh
+node <repo>/bin/beyond-token.mjs snapshot --data <data> --out ~/beyond-token.html
+open ~/beyond-token.html        # xdg-open on Linux
+```
+
+The snapshot packs React, the board UI and the data into one HTML file (up to 90 issues, about 1.3 MB). It makes no
+network requests and follows the system light or dark theme; `--lang en` writes an English UI.
+
+#### UI support: where the board shows up
+
+| Client | Text tools | Board UI |
+|---|---|---|
+| Claude Code (terminal) | yes | not shown; use the static snapshot |
+| Codex CLI | yes | not shown; use the static snapshot |
+| Claude Desktop | yes | in the conversation, per the MCP Apps spec |
+| Codex in the ChatGPT desktop app | yes | OpenAI's own plugins show similar widgets; not tested |
+| DSH, Orca | — | the existing plugins |
+
+**Verification status (as of 0.4.0).** Claude Code has been run for real: loaded from a local folder and installed from
+a marketplace, the plugin's tools were called by the model; after `claude mcp add` the server showed as connected.
+Codex is verified only up to the connection handshake: Codex starts the server and the tools and skill appear in the
+model prompt, but a model calling the tools has not been tested yet. The Claude Desktop board UI has been verified
+only in the browser mock host (`dev/mcp-app-host.mjs`), not in Claude Desktop itself.
+
+What a new platform must provide, and every route of `api(name, ctx)` with its return shape, is in
+[docs/host-contract.md](docs/host-contract.md) (Chinese); the platform research is in [docs/platforms-plan.md](docs/platforms-plan.md).
 
 ## Configuration
 
@@ -249,7 +366,21 @@ Tests use `node:test` with no third-party dependencies: a fake context exposing 
 services, temporary directories for fixtures, covering direct mode, workspace scan, explicit
 `projectKey`/`sessionId`, the three 404 error codes, corrupt-file warnings, missing `topics.json`,
 `debates.json` reading (present, missing, corrupt; in both hosts), debate-summary signatures and staleness
-(Chinese text, code-point order, and the deliberately stale example), and unload deregistration.
+(Chinese text, code-point order, and the deliberately stale example), and unload deregistration. Further tests check that both
+hosts use the same core: DSH's `index.js` loads `board-host.js` the way the Orca worker does and reads no briefing data
+itself, and both return the same envelope and error codes for the same folder. `test/mcp.test.mjs` covers the core's
+new routes (dates and ids never reach the file system), the MCP handshake and every tool, UI capability negotiation,
+the setup message when no data folder is set, the `ui://` resource, the snapshot and config commands, and the Claude
+Code and Codex plugin manifests.
+
+To see the board as an MCP App in a normal browser, run the mock host:
+
+```bash
+BEYOND_TOKEN_DATA_DIR=<data> node dev/mcp-app-host.mjs   # open http://127.0.0.1:8765/ , add ?theme=dark for dark
+```
+
+It starts a real MCP server and plays the host side of MCP Apps: it answers `ui/initialize`, relays `tools/call`,
+handles height and full screen, and lists every message on the right.
 
 > Note: on Node 23, `node --test test/` (a bare directory positional) is treated as a module entry and
 > fails with `MODULE_NOT_FOUND`, so the test script uses the glob form `node --test test/*.test.mjs`;
@@ -260,11 +391,22 @@ services, temporary directories for fixtures, covering direct mode, workspace sc
 - The host half is **strictly read-only**: it only `readdir`/`readFile`s the data directory. It writes
   no files, opens no store, registers no agent tool, and injects no system prompt.
 - **No model requests**: opening the board never reaches an LLM and never interrupts a running session.
+- The MCP server is read-only too. Its tool results go to whichever model provider the client uses, as conversation
+  content; they hold only summaries and views already in the published briefs, never transcripts. Only two commands
+  write files, and only when you run them: `snapshot` writes the page and `config --data` writes the settings file.
 - Example data is cleaned: no local paths, proxy addresses, account balances, or other private
   information; no transcript text is included (for copyright reasons).
 
 ## Versions
 
+- **0.4.0** (2026-12-10)
+  - One data core: DSH's `index.js` no longer reads briefs itself; it turns workspaces, direct mode, `projectKey` and `sessionId` into an `env` for `board-host.js`, shared with Orca, with responses, error codes and HTTP statuses unchanged.
+  - New host contract [docs/host-contract.md](docs/host-contract.md) (Chinese), stating what a new platform provides on the UI and data sides and every route and return shape of `api(name, ctx)`.
+  - New zero-dependency stdio MCP server (`bin/beyond-token.mjs serve`) with 7 read-only tools; model-facing tools return Markdown with a `limit`, and with no data folder set they explain how to set one.
+  - New Claude Code plugin (MCP server, the `beyond-token` skill and `/token-board`), run for real in Claude Code.
+  - New Codex plugin (the same MCP server and skill), verified only up to Codex starting the server and completing the handshake; model tool calls are untested.
+  - New `snapshot` command that packs the board and data into one HTML file with no network access, which opens in any browser as the full board.
+  - New MCP Apps UI `ui://beyond-token/board.html`, following the host's theme, language and display mode, verified so far only in the browser mock host.
 - **0.3.0** (2026-12-10)
   - New Orca plugin `orca-plugin/`: the plugin is a stable loader that loads the repository's `client.js` and the new
     shared core `board-host.js` at runtime, so changes to these two files need no reinstall; both folders are set in

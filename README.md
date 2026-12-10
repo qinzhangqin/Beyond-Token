@@ -18,6 +18,7 @@ DeepSeek Harness（DSH）桌面端的**每日访谈简报看板**，只读插件
 - DSH 桌面端 `>=0.2.1-rc.4`（见 `package.json` 的 `engines.dsh`）。
 - 客户端平台：web。主机侧只依赖 `connection`、`workspaceRegistry`、`sessions`、`workingDirectory` 四个服务。
 - 用 Orca 插件时：Orca `>=1.4.274`（见 `orca-plugin/orca-plugin.json` 的 `engines.orca`）。
+- 用 MCP server 或静态快照时：Node `>=18`。
 
 ## 安装
 
@@ -63,6 +64,119 @@ DeepSeek Harness（DSH）桌面端的**每日访谈简报看板**，只读插件
 3. 在 Orca 右侧栏打开「Token之上」面板。
 
 插件不带默认路径。两项中有一项为空或不是绝对路径时，面板不加载看板，只显示一条提示，写明缺哪一项、去哪里填。
+
+### 接入 AI 客户端（MCP）
+
+仓库带一个 stdio MCP server（`bin/beyond-token.mjs serve`），读数据走与 DSH、Orca 相同的 `board-host.js`，
+不依赖第三方包，只要 Node 18 以上。工具全部只读，参数只在已读入的数据里筛选，不拼进文件路径；
+给模型的工具只返回 Markdown，并都带 `limit`。
+
+| 工具 | 用途 |
+|---|---|
+| `list_briefs` | 最近几期：日期、条数、首选题头、今日主线（limit 默认 14） |
+| `get_brief` | 一期的目录（date 缺省最新一期），或加 `item_id` 读一条全文 |
+| `get_debates` | 议题交锋列表与本周总览（status：active / cooling / all） |
+| `get_debate_summary` | 一个议题的各方说法与 AI 总结，过期时附「复制提示词」的同一段文字 |
+| `search` | 按词搜条目，可限主题和日期 |
+| `open_board` | 打开看板界面；不显示界面的客户端返回最新一期目录和快照命令 |
+| `board_data` | 只给看板界面调用（`visibility: ["app"]`），只对声明了 MCP Apps 能力的客户端列出，`days` 默认 30、最多 90 |
+
+**先设置数据目录。** 没有默认路径，没设置时每个工具都返回一段怎么设置的说明。三种办法任选其一（优先级从高到低）：
+
+1. 命令行参数 `--data /绝对路径/briefing/data`；
+2. 环境变量 `BEYOND_TOKEN_DATA_DIR`（写进各客户端的 MCP 配置）；
+3. 设置文件：`node bin/beyond-token.mjs config --data /绝对路径/briefing/data`，写到 `~/.config/beyond-token/config.json`。
+
+下面的 `<仓库>` 换成本仓库的绝对路径，`<数据>` 换成 `briefing/data` 的绝对路径。
+
+#### Claude Code：插件（推荐）
+
+插件包含 MCP server、技能 `beyond-token` 和命令 `/token-board`。
+
+在终端里一次装好并填上数据目录：
+
+```sh
+claude plugin marketplace add qinzhangqin/Beyond-Token
+claude plugin install beyond-token@beyond-token --config dataDir=<数据>
+```
+
+也可以在 Claude Code 里输入 `/plugin marketplace add qinzhangqin/Beyond-Token` 和 `/plugin install beyond-token@beyond-token`，
+再用 `/plugin configure beyond-token@beyond-token` 填「简报数据目录」。之后要改，运行
+`echo '{"dataDir":"<数据>"}' | claude plugin configure beyond-token@beyond-token --values-stdin`，重启 Claude Code 生效。
+试用本地仓库：`claude --plugin-dir <仓库>`。`/token-board` 不带参数读最新一期；带日期读那一期；
+带「议题」看议题交锋；带「快照」生成静态网页；其他文字当搜索词。
+
+#### Claude Code：只装 MCP server
+
+```sh
+claude mcp add beyond-token -s user -e BEYOND_TOKEN_DATA_DIR=<数据> -- node <仓库>/bin/beyond-token.mjs serve
+```
+
+#### Codex：CLI、IDE 扩展与桌面应用共用一份配置
+
+```sh
+codex mcp add beyond-token --env BEYOND_TOKEN_DATA_DIR=<数据> -- node <仓库>/bin/beyond-token.mjs serve
+```
+
+等价的 `~/.codex/config.toml`：
+
+```toml
+[mcp_servers.beyond-token]
+command = "node"
+args = ["<仓库>/bin/beyond-token.mjs", "serve"]
+
+[mcp_servers.beyond-token.env]
+BEYOND_TOKEN_DATA_DIR = "<数据>"
+```
+
+也可以装成 Codex 插件（含同一个技能）：`codex plugin marketplace add qinzhangqin/Beyond-Token`，再
+`codex plugin add beyond-token@beyond-token`。插件没有安装时填写设置的界面，数据目录用 `config --data` 写进设置文件。
+
+#### Claude 桌面端：在对话里看板
+
+Claude 桌面端支持 MCP Apps，`open_board` 会在对话里显示完整看板。编辑
+`~/Library/Application Support/Claude/claude_desktop_config.json`（Windows 在 `%APPDATA%\Claude\`）：
+
+```json
+{
+  "mcpServers": {
+    "beyond-token": {
+      "command": "<node 的绝对路径>",
+      "args": ["<仓库>/bin/beyond-token.mjs", "serve"],
+      "env": { "BEYOND_TOKEN_DATA_DIR": "<数据>" }
+    }
+  }
+}
+```
+
+图形界面程序通常拿不到 shell 的 `PATH`，`command` 写 `which node` 给出的绝对路径。保存后完全退出并重开 Claude 桌面端，
+在对话里说「打开 Token之上看板」。
+
+#### 静态快照：任何终端
+
+```sh
+node <仓库>/bin/beyond-token.mjs snapshot --data <数据> --out ~/beyond-token.html
+open ~/beyond-token.html        # Linux 用 xdg-open
+```
+
+快照把 React、看板界面和数据打成一个 HTML 文件（最多 90 期，约 1.3 MB），不访问网络，跟随系统明暗；`--lang en` 生成英文界面。
+
+#### 界面支持：哪里能看到看板
+
+| 客户端 | 文字工具 | 看板界面 |
+|---|---|---|
+| Claude Code（终端） | 能 | 不显示；用静态快照 |
+| Codex CLI | 能 | 不显示；用静态快照 |
+| Claude 桌面端 | 能 | 按 MCP Apps 规范在对话里显示 |
+| ChatGPT 桌面端里的 Codex | 能 | 官方插件有同类界面，未实测 |
+| DSH、Orca | — | 原有插件 |
+
+**验证情况（0.4.0 发布时）。** Claude Code 已实跑：插件按本地目录加载和从市场安装两种方式，都由模型实际调用了工具；`claude mcp add` 装上后状态为已连接。
+Codex 只验证到连接握手：Codex 启动了 server，工具和技能出现在模型提示里，模型调用工具还没有实测。
+Claude 桌面端的看板界面只在浏览器里的模拟宿主（`dev/mcp-app-host.mjs`）验证过，还没有在 Claude 桌面端上实测。
+
+新平台要提供什么、`api(name, ctx)` 有哪些路由和返回形状，见 [docs/host-contract.md](docs/host-contract.md)；
+各平台的调研与取舍见 [docs/platforms-plan.md](docs/platforms-plan.md)。
 
 ## 配置
 
@@ -193,7 +307,7 @@ DeepSeek Harness（DSH）桌面端的**每日访谈简报看板**，只读插件
 同时给绝对路径和 `file://` 链接（空格与中文已 URL 编码）。
 
 绝对路径由宿主给出：board 信封的 `paths` 字段是 `{ dataDir, briefingDir, siteDir, siteDates }`，
-`siteDates` 是 `site/` 下已渲染的日期。DSH 宿主（`index.js`）与 Orca 共享核心（`board-host.js`）都返回它，
+`siteDates` 是 `site/` 下已渲染的日期。它由数据核心 `board-host.js` 生成，DSH 与 Orca 两个宿主都经它返回，
 所以 Mac 上生成 `/Users/...` 路径，虚拟机上生成 `/home/ai/...` 路径。提示词由人粘贴给对话。
 
 ## 信息源
@@ -221,7 +335,18 @@ npm test          # 等价于 node --test test/*.test.mjs
 测试用 `node:test`，无第三方依赖：mock 一个只含四个主机服务的假 context，用临时目录造数据，
 覆盖直读模式、工作区扫描、显式 `projectKey`/`sessionId`、三类 404 错误码、坏文件 warnings、
 `topics.json` 缺失、`debates.json` 的读取（有、缺失、坏文件，两个宿主各测一遍）、议题总结的签名与过期判断
-（含中文与码点排序，示例文件里故意过期的一份）与卸载注销。
+（含中文与码点排序，示例文件里故意过期的一份）与卸载注销。另有几条核对两个宿主走同一核心：DSH 的 `index.js`
+按 Orca worker 的方式装载 `board-host.js`、自己不读任何简报数据，同一目录下两边给出的信封和错误码一致。
+`test/mcp.test.mjs` 覆盖核心的新路由（日期和 id 不进文件路径）、MCP server 的握手与每个工具、界面能力的协商、
+没设置数据目录时的提示、`ui://` 资源的拼装、静态快照与设置命令，以及 Claude Code 和 Codex 的插件清单。
+
+看板界面在 MCP Apps 里的表现可以用模拟宿主在浏览器里看：
+
+```bash
+BEYOND_TOKEN_DATA_DIR=<数据> node dev/mcp-app-host.mjs   # 打开 http://127.0.0.1:8765/ ，?theme=dark 看暗色
+```
+
+它起一个真实的 MCP server，按 MCP Apps 规范扮演宿主：应答 `ui/initialize`、转发 `tools/call`、处理高度与全屏，往来消息列在页面右侧。
 
 > 注：Node 23 上 `node --test test/`（裸目录位置参数）会被当成模块入口而报 `MODULE_NOT_FOUND`，
 > 故测试脚本用 glob 形式 `node --test test/*.test.mjs`；`node --test`（自动发现）同样可跑。
@@ -230,10 +355,20 @@ npm test          # 等价于 node --test test/*.test.mjs
 
 - 主机侧**纯只读**：只 `readdir`/`readFile` 数据目录，不写任何文件、不开 store、不注册 Agent 工具、不注入系统提示。
 - **不发模型请求**：打开看板不会触达 LLM，也不打断正在运行的会话。
+- MCP server 同样只读。它的工具结果会作为对话内容发给所用的模型服务商，内容只是简报成稿里已有的摘要与观点，不含逐字稿。
+  只有两个命令会写文件，都要用户自己运行：`snapshot` 写快照，`config --data` 写设置文件。
 - 示例数据已清洗：不含本机路径、代理地址、账户余额等私有信息；不含逐字稿原文（版权原因）。
 
 ## 版本
 
+- **0.4.0**（2026-12-10）
+  - 数据核心统一：DSH 的 `index.js` 不再自己读简报，只把工作区、直读、`projectKey`、`sessionId` 解析成 `env`，交给与 Orca 共用的 `board-host.js`，返回内容、错误码和 HTTP 状态不变。
+  - 新增宿主接口约定 [docs/host-contract.md](docs/host-contract.md)，写明新平台在界面侧和数据侧要提供什么，以及 `api(name, ctx)` 的全部路由和返回形状。
+  - 新增零依赖的 stdio MCP server（`bin/beyond-token.mjs serve`）和 7 个只读工具，给模型的工具只返回 Markdown 并带 `limit`，数据目录没有默认值，没设置时提示怎么设置。
+  - 新增 Claude Code 插件（MCP server、技能 `beyond-token`、命令 `/token-board`），已在 Claude Code 里实跑。
+  - 新增 Codex 插件（同一个 MCP server 和技能），只验证到 Codex 启动 server 并完成握手，模型调用还没有实测。
+  - 新增静态快照命令 `snapshot`，把看板和数据打成一个不访问网络的 HTML 文件，用浏览器打开就是完整看板。
+  - 新增 MCP Apps 界面 `ui://beyond-token/board.html`，跟随宿主的主题、语言和显示模式，目前只在浏览器模拟宿主里验证过。
 - **0.3.0**（2026-12-10）
   - 新增 Orca 插件 `orca-plugin/`：插件本体是稳定加载器，运行时动态加载仓库里的 `client.js` 和新增的共享核心 `board-host.js`，改这两个文件不用重装插件；两个目录在设置里填写，不带默认路径，没填时面板显示设置提示。
   - 新增议题交锋：上游每天维护 `briefing/debates.json`，把近几天不同访谈对同一问题的相反判断汇成议题，DSH 与 Orca 两个宿主都把它原样放进 board 信封的 `debates` 字段。

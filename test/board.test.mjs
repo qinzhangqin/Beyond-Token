@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { apply, inject } from '../index.js';
 
@@ -457,6 +457,9 @@ test('paths: workspace mode points at <workspace>/briefing; no site dir gives no
   });
 });
 
+/** 同 loadBoardHost，供文件后部的测试使用。 */
+const loadBoardHost_ = loadBoardHost;
+
 /** 装载 client.js（假的模块加载器与 React），取出纯函数 debatePrompt。 */
 async function loadClientModule() {
   const { readFile } = await import('node:fs/promises');
@@ -626,4 +629,138 @@ test('mark: masthead, sidebar entry, icon.svg and the Orca panel icon draw one a
   const manifest = JSON.parse(await readFile(new URL('../orca-plugin/orca-plugin.json', import.meta.url), 'utf8'));
   const icons = manifest.contributes.panels.map((panel) => panel.icon);
   assert.deepEqual(icons, [{ path: client.mark, viewBox: '0 0 24 24', mode: 'fill' }]);
+});
+
+/* ---- 两个宿主走同一核心：DSH index.js 只解析 env，读数据全在 board-host.js ---- */
+
+/** Orca worker 给共享核心的 env（与 orca-plugin/src/worker.ts 一致）。 */
+function orcaEnv(dataDir) {
+  const briefingDir = dirname(dataDir);
+  return {
+    dataDir,
+    topicsPath: join(briefingDir, 'topics.json'),
+    briefingDir,
+    favoritesPath: join(briefingDir, 'favorites.json'),
+    now: new Date().toISOString(),
+  };
+}
+
+/** 去掉每次都不同的 generatedAt，便于比对两个宿主的信封。 */
+function stable(answer) {
+  if (!answer?.ok) return answer;
+  const { generatedAt, ...rest } = answer.value;
+  assert.ok(typeof generatedAt === 'string');
+  return { ok: true, value: rest };
+}
+
+test('shared core: index.js loads board-host.js the same way the Orca worker does', async () => {
+  const { loadBoardHost } = await import('../index.js');
+  const viaDsh = loadBoardHost();
+  const viaOrca = await loadBoardHost_();
+  assert.deepEqual(Object.keys(viaDsh).sort(), Object.keys(viaOrca).sort());
+  for (const name of ['api', 'readBoard', 'readDebates', 'readPaths', 'hasBriefs', 'makeProject', 'normalizePath']) {
+    assert.equal(typeof viaDsh[name], 'function', name);
+  }
+});
+
+test('shared core: index.js reads no briefing data itself', async () => {
+  const { readFile } = await import('node:fs/promises');
+  // 只看代码，不看注释。
+  const source = (await readFile(new URL('../index.js', import.meta.url), 'utf8'))
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+  assert.doesNotMatch(source, /fs\/promises/);
+  assert.doesNotMatch(source, /\breaddir\b/);
+  assert.doesNotMatch(source, /JSON\.parse/);
+  assert.doesNotMatch(source, /debates\.json/);
+  // 唯一的文件读取是装载 board-host.js。
+  assert.equal(source.match(/readFileSync\(/g)?.length, 1);
+  assert.match(source, /new URL\('\.\/board-host\.js', import\.meta\.url\)/);
+});
+
+test('shared core: DSH direct mode and Orca give the same envelope for the same directory', async (t) => {
+  const host = await loadBoardHost_();
+  const root = await tempDir(t);
+  const briefingDir = join(root, '研究 briefing');
+  const dataDir = join(briefingDir, 'data');
+  await writeBrief(dataDir, '2026-11-27');
+  await writeBrief(dataDir, '2026-11-29');
+  await writeRaw(dataDir, '2026-11-28.brief.json', '{ broken');
+  await writeRaw(dataDir, '2026-11-26.brief.json', JSON.stringify({ date: '2026-11-26' }));
+  await writeFile(join(briefingDir, 'topics.json'), JSON.stringify({ capital: { name: '资本' } }), 'utf8');
+  await writeFile(join(briefingDir, 'debates.json'), JSON.stringify(DEBATES), 'utf8');
+  await writeRaw(join(briefingDir, 'site'), '2026-11-29.html', '<html></html>');
+
+  const harness = createHarness();
+  apply(harness.ctx, { dataDir });
+  const dsh = await callBoard(harness);
+  const orca = await host.api('board', { method: 'GET', params: {}, env: orcaEnv(dataDir) });
+
+  assert.equal(dsh.status, 200);
+  assert.deepEqual(stable(dsh.body), stable(orca));
+  assert.equal(orca.value.days.length, 2);
+  assert.equal(orca.value.warnings.length, 2);
+  assert.deepEqual(orca.value.paths.siteDates, ['2026-11-29']);
+
+  // 坏的 debates.json：两边同样跳过并给同一条警告。
+  await writeFile(join(briefingDir, 'debates.json'), '[', 'utf8');
+  const dsh2 = await callBoard(harness);
+  const orca2 = await host.api('board', { env: orcaEnv(dataDir) });
+  assert.deepEqual(stable(dsh2.body), stable(orca2));
+  assert.equal(orca2.value.debates, null);
+});
+
+test('shared core: failures carry the same code from both hosts; DSH adds the HTTP status and its own setup hint', async (t) => {
+  const host = await loadBoardHost_();
+  const root = await tempDir(t);
+  const emptyDir = join(root, 'empty', 'data');
+  await mkdir(emptyDir, { recursive: true });
+  const missingDir = join(root, 'missing', 'data');
+
+  for (const [dataDir, code] of [[emptyDir, 'board-empty'], [missingDir, 'board-missing']]) {
+    const harness = createHarness();
+    apply(harness.ctx, { dataDir });
+    const dsh = await callBoard(harness);
+    const orca = await host.api('board', { env: orcaEnv(dataDir) });
+    assert.equal(dsh.status, 404);
+    assert.equal(dsh.body.ok, false);
+    assert.equal(orca.ok, false);
+    assert.equal(dsh.body.error.code, code);
+    assert.equal(orca.error.code, code);
+    assert.ok(dsh.body.error.message.includes(dataDir));
+    assert.ok(orca.error.message.includes(dataDir));
+  }
+
+  // board-missing：DSH 指向 config.dataDir，Orca 保留原来的设置提示。
+  const harness = createHarness();
+  apply(harness.ctx, { dataDir: missingDir });
+  const dsh = await callBoard(harness);
+  assert.ok(dsh.body.error.message.includes('config.dataDir'));
+  const orca = await host.api('board', { env: orcaEnv(missingDir) });
+  assert.ok(orca.error.message.includes('请在设置里把 dataDir 指向 briefing/data。'));
+});
+
+test('shared core: env.project overrides the derived project; unknown routes and missing dataDir are structured errors', async (t) => {
+  const host = await loadBoardHost_();
+  const root = await tempDir(t);
+  const dataDir = join(root, 'briefing', 'data');
+  await writeBrief(dataDir, '2026-11-29');
+
+  const derived = await host.api('board', { env: { dataDir } });
+  assert.deepEqual(derived.value.project, { key: `path:${join(root, 'briefing')}`, workspaceId: null, title: 'briefing', path: join(root, 'briefing') });
+
+  const project = { key: 'ws:w1', workspaceId: 'w1', title: '工作区', path: root };
+  const given = await host.api('board', { env: { dataDir, project } });
+  assert.deepEqual(given.value.project, project);
+
+  assert.equal(await host.hasBriefs(dataDir), true);
+  assert.equal(await host.hasBriefs(join(root, 'nope')), false);
+
+  const unknown = await host.api('nope', { env: { dataDir } });
+  assert.deepEqual(unknown.error.code, 'unknown-route');
+  for (const env of [{}, { dataDir: 'relative/data' }]) {
+    const answer = await host.api('board', { env });
+    assert.equal(answer.ok, false);
+    assert.equal(answer.error.code, 'board-no-datadir');
+  }
 });

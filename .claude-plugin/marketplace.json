@@ -1,0 +1,12 @@
+{
+  "name": "beyond-token",
+  "owner": { "name": "zhangqin" },
+  "metadata": { "description": "Token之上（Beyond-Token）每日访谈简报看板" },
+  "plugins": [
+    {
+      "name": "beyond-token",
+      "source": "./",
+      "description": "Token之上：每日访谈简报的只读查询（MCP server + 技能 + /token-board）。"
+    }
+  ]
+}
