@@ -1,3 +1,8 @@
 node_modules/
 .DS_Store
 *.log
+*.tmp
+.orca/
+# 截图（如 orca plugin shot --out shot.png）
+/*.png
+/orca-plugin/*.png

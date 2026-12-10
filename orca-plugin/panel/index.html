@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token之上</title>
+<style>
+  /* Map the board's DSH design tokens onto Orca's theme variables so the page
+     follows the host light/dark theme. Orca sets --orca-* on <html>. */
+  :root{
+    --dsw-alias-label-primary: var(--orca-foreground, CanvasText);
+    --dsw-alias-label-secondary: var(--orca-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas));
+    --dsw-alias-bg-base: var(--orca-background, Canvas);
+    --dsw-alias-bg-layer-1: var(--orca-card, color-mix(in srgb, CanvasText 4%, Canvas));
+    --dsw-alias-bg-layer-2: var(--orca-secondary, color-mix(in srgb, CanvasText 9%, Canvas));
+    --dsw-alias-border-l1: var(--orca-border, color-mix(in srgb, CanvasText 14%, Canvas));
+    --dsw-alias-border-l2: var(--orca-border, color-mix(in srgb, CanvasText 30%, Canvas));
+    --dsw-alias-brand-primary: var(--orca-primary, Highlight);
+    --dsw-alias-state-error-primary: var(--orca-destructive, #c0392b);
+  }
+  html,body{height:100%;margin:0;padding:0;background:var(--orca-background,Canvas);}
+  #root{height:100%;min-height:0;}
+  /* 未配置或加载失败时的提示 */
+  .tb-msg{max-width:36em;margin:0;padding:24px 20px;font:14px/1.75 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--orca-foreground,CanvasText);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="./vendor/react.bundle.js"></script>
+<script src="./adapter.js"></script>
+<!-- 看板 UI（client.js）由 adapter.js 运行时从共享文件夹动态加载，不在此冻结。 -->
+</body>
+</html>

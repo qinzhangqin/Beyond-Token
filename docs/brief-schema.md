@@ -25,8 +25,9 @@ Beyond-Token 看板只读 `briefing/data/*.brief.json`。本文档描述成稿�
 | `lead` | object | 首选条：`{ id, why（≤160 字）, segments[] }` |
 | `items` | array | 当期条目，见下 |
 | `news_leads` | array | 只收 `embodied` 的新闻线索，每期 ≤5 条，不占条目名额、不进首页统计、不写立场标注 |
-| `excluded` | array | 本轮排除项与原因（字符串数组） |
+| `excluded` | array | 本轮排除项与原因：字符串数组，或 `{ title, reason }` 对象数组 |
 | `method` | string | 当期检索方法与限制；采集过程的状况写在这里，不写进条目的 `access` |
+| `note` | string | 可选，编者说明；首页「编者说明」与口径页当期方法一栏显示，可与 `method` 并存或替代它 |
 | `run` | object | 运行记录（候选计数、逐字稿与全文获取状况、转写队列），看板不显示，静态归档专用 |
 
 ## 条目（items[]）必填字段与字数区间
@@ -42,8 +43,9 @@ Beyond-Token 看板只读 `briefing/data/*.brief.json`。本文档描述成稿�
 | `headline` | 15–50 字判断句，带归属（谁说的）；禁问句；禁把节目设问写成嘉宾结论 |
 | `summary.core` | 25–70 字核心判断；数字必须能在 `views` 数字池里找到 |
 | `summary.bullets` | full/outline 3–5 条、summary/title 1–5 条；`label` 2–6 字、`text` 15–100 字；有数字写数字、有时间轴写时间点 |
-| `logic.steps` | 3–7 环因果链，每环 4–32 字；环内不写箭头与句号，不用「因此/所以/由此」等连接词开头 |
-| `logic.weak` | 最弱一环的下标（整数） |
+| `logic.steps` | 3–7 环因果链，每环 4–40 字；每环写出它和上一环的因果，不能只是一个名词短语；环内不写箭头与句号，不用「因此/所以/由此」等连接词开头。看板上逐环编号、细线串起 |
+| `logic.weak` | 最弱一环的下标（整数），看板上这一环标红 |
+| `logic.argument` | 必填，中文一段话 120–320 字，按 `steps` 的顺序把论证完整写出来，看板显示在编号链下方的「论证」段落。每一句交代上一步为什么导致下一步，可用因为、所以、这说明、于是等连接词；只用本条 `summary` / `views` / `evidence` 里已有的事实和数字，不新增数字；最后一句落到 `headline` 的结论。文体规则照常适用（破折号、中文冒号各不超过 1 个，禁先否定再肯定，禁空话与元叙述）。旧稿没有这个键时看板不显示这一段 |
 | `views[]` | 按 `group` 分组的观点，见下 |
 | `prospects` | 关键展望 1–4 组，full/outline 必须有；`theme` 2–8 字、`judgment` 10–45 字、`details` ≥1（`label` 2–10、`text` 15–90）；材料没有前瞻内容时标 `infer:true` 并写可检验节点 |
 | `risks` | 1–3 条；`label` 2–8、`text` 20–100；恰好一条带 `step` 且等于 `logic.weak` |
@@ -87,11 +89,13 @@ Beyond-Token 看板只读 `briefing/data/*.brief.json`。本文档描述成稿�
 |---|---|---|
 | `focus` | `infra` / `model` / `app` | 这一条主要在谈哪一层。基建＝算力、芯片、数据中心、云、机器人本体；模型＝基础模型与做模型的公司；应用＝建在模型之上的产品、Agent 与企业落地。谈到两层取占篇幅多的一层，`clear:false`。必写 |
 | `outlook` | `bear` / `cautious` / `constructive` / `bull` | 发言人对所谈对象前景的态度，四档，不设中性。议题类（观点全是「议题」）和没有态度的条目不写这一项 |
-| `voice` | `capital` / `startup` / `upstart` / `lab` / `bigtech` / `research` | 这是谁的观点，六档依次是资本市场、创业公司、AI 新贵、头部实验室、大厂、研究与媒体。访谈看受访者现职，主持人与节目不算；未上市估值到独角兽规模（10 亿美元及以上）写 `upstart`、没到写 `startup`、查不到公开估值按声量判断并 `clear:false`；`lab` 是前沿模型实验室在任负责人与研究者，不并进 `bigtech`；离开实验室创业按现公司归类；多方无人占多数写 `research` 并 `clear:false`；无受访者的独白取作者身份。必写 |
+| `voice` | `lab` / `bigtech` / `native` / `incumbent` / `capital` / `research` | 这是谁的观点，按发言人所在机构分六档，名称取行业通行叫法：模型厂商、科技大厂、AI 原生公司、成熟企业、投资机构、研究与媒体。`lab` 是自研基础模型、以模型为主业的公司（海外称前沿实验室，国内称大模型公司），大厂里的模型团队（如 Google DeepMind）也归这里；`bigtech` 是互联网平台、云厂商与芯片巨头，按规模与行业地位判断，不看是否上市；`native` 是从创立起产品就以 AI 为核心的未上市公司（AI-native），不分融资阶段与估值；`incumbent` 是大模型兴起前已有主业、在原业务里引入 AI 的公司（incumbents），上市与否不论；`capital` 是一级市场投资人与 LP、二级市场基金经理与分析师。访谈看受访者现职，主持人与节目不算；离开原单位创业按现公司归类；成立早于大模型、后来转 AI 的公司按现在的主营判断并 `clear:false`；多方无人占多数写 `research` 并 `clear:false`；无受访者的独白取作者身份。必写 |
 | `clear` | `true` / `false` | 材料直说写 `true`，编者从提要推断写 `false`。`access_level` 不是 `full` 时 `outlook` 默认应为 `false`（题目或提要直说除外） |
-| `why` | ≤40 字一句话 | 判断依据；`voice` 写受访者是谁、在哪里任职 |
+| `why` | ≤40 字一句话 | 判断依据；`voice` 写受访者在哪家公司、这家公司是做什么的，不写估值推测 |
 
 沿用条目（`reused_from`）直接带首发那一条的 `signals`，三项都要一致。
+
+0.1 版的 `startup`（创业公司）与 `upstart`（AI 新贵）按估值切档，0.2 版停用。看板仍能读这两个旧值：一律并进 `native` 并按「模糊」显示。新稿不要再写。
 
 ## 硬规则
 
@@ -132,7 +136,8 @@ Beyond-Token 看板只读 `briefing/data/*.brief.json`。本文档描述成稿�
     "headline": "受访者：量化公司按 ROI 核算算力，护城河排序是基础设施先于数据先于模型",
     "summary": { "core": "更聪明的通用大模型不会自动给量化公司带来更多利润，风险纪律与工程底座才是门槛。",
                  "bullets": [{ "label": "任务性质", "text": "市场是高维、连续…（48:59 一节）。" }] },
-    "logic": { "steps": ["市场是高维连续的不可观察系统，缺少清晰监督信号", "…"], "weak": 1 },
+    "logic": { "steps": ["市场是高维连续的不可观察系统，缺少清晰监督信号", "…"], "weak": 1,
+               "argument": "120–320 字一段话，按 steps 的顺序逐句写出上一步为什么导致下一步，最后落到 headline 的结论。" },
     "views": [{ "group": "模型与任务", "claims": [{
       "claim": "通用大模型的突飞猛进没有从根本上改变量化模型。", "kind": "转述", "anchor": "48:59",
       "basis": "官方提要正文与 48:59 章节",
@@ -160,6 +165,46 @@ Beyond-Token 看板只读 `briefing/data/*.brief.json`。本文档描述成稿�
   "method": "检索方法与限制"
 }
 ```
+
+## debates.json 的 AI 总结（summary 与 overview）
+
+`debates.json` 的议题结构见 README「议题交锋 debates.json」。每天的自动任务（Claude）在更新议题之后，
+给每个议题写 `summary`，再给全部活跃议题写一份顶层 `overview`。看板只读这两个字段，不发模型请求。
+
+| 字段 | 类型 | 要求 |
+|---|---|---|
+| `debates[].summary.updated` | 字符串 | 写这份总结的日期，`YYYY-MM-DD`。 |
+| `debates[].summary.signature` | 字符串 | 写总结时的议题签名，见下。 |
+| `debates[].summary.crux` | 字符串 | 分歧的实质，1–2 句：各方在哪个前提、哪个判断、哪个时间尺度上不同，不复述立场。 |
+| `debates[].summary.stronger` | 字符串 | 哪一方证据更硬、为什么，2–4 句；依据原条目里的数字、案例和一手材料，证据都不够硬就直说。 |
+| `debates[].summary.next` | 字符串数组 | 1–3 条下一步该追的材料，具体到人、公司、数据或事件，并说明它能检验哪个分歧。 |
+| `debates[].summary.check` | 字符串 | 对照检验节点：到什么时候、看到什么结果，算哪一方对，1–2 句。 |
+| `overview.updated` | 字符串 | 写总览的日期。 |
+| `overview.signature` | 字符串 | 写总览时的总览签名，见下。 |
+| `overview.text` | 字符串 | 3–6 句：这一周的分歧集中在哪里，几个议题有没有共同的根源，最值得盯的一两个检验节点。 |
+
+**签名规则。** 看板用签名判断总结是否过期，日更任务写总结时必须按同一规则算：
+
+- 议题签名：每条 side 写成 `date|item|who`（缺的字段写空串），按码点字典序排序，用 `\n` 连接。
+  Python 的 `sorted` 默认就是码点序；`stance`、`claim` 不进签名。
+- 总览签名：取 `status` 不是 `cooling` 的议题，按 `id` 码点字典序排序；每个议题写成 `id` + `\n` + 它的
+  `summary.signature`（没有总结时为空串）；议题之间用 `\n\n` 连接。
+
+```python
+def debate_signature(debate):
+    return "\n".join(sorted(f"{s.get('date', '')}|{s.get('item', '')}|{s.get('who', '')}" for s in debate["sides"]))
+
+def overview_signature(debates):
+    active = sorted((d for d in debates if d.get("status") != "cooling"), key=lambda d: d["id"])
+    return "\n\n".join(f"{d['id']}\n{d.get('summary', {}).get('signature', '')}" for d in active)
+```
+
+看板算出的当前签名与记下的不一致，弹窗顶部提示「立场已更新，总结将在下次日更时重写」，旧总结照常显示；
+没有 `summary`，或 `crux`、`stronger`、`next`、`check` 全空，提示「还没有总结」。总览同理，`text` 为空视为没有。
+
+**写法。** 中文判断句，层层递进，不跳步。只用原条目（brief.json 的 `summary`、`views`、`evidence`、
+`logic.argument`）里已有的事实与数字，不新增数字。文体按上文「文体规则」：破折号、中文冒号每字段最多 1 个，
+不先否定再肯定，不写空话。示例见 `examples/briefing/debates.json`，其中「具身数据」一题的签名故意过期，用来演示提示。
 
 ## topics.json
 

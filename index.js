@@ -184,11 +184,62 @@ async function projectForKey(ctx, key) {
 }
 
 /**
+ * Read the cross-interview debates file (`briefing/debates.json`).
+ * A missing file is normal (the board just omits the block): `debates` is null
+ * and no warning. An unreadable or malformed file is also null, but leaves a
+ * warning so the page can say why the block is gone.
+ * @param {string} file - absolute path to debates.json.
+ * @returns {Promise<{ debates: object|null, warning: string|null }>} the parsed file and an optional warning.
+ */
+async function readDebates(file) {
+  let text;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (cause) {
+    if (cause?.code === 'ENOENT') return { debates: null, warning: null };
+    return { debates: null, warning: `debates.json：${cause?.code ?? cause?.message ?? '读取失败'}，议题交锋已跳过` };
+  }
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.debates)) {
+      return { debates: parsed, warning: null };
+    }
+    return { debates: null, warning: 'debates.json：缺少 debates 数组，议题交锋已跳过' };
+  } catch (cause) {
+    return { debates: null, warning: `debates.json：${cause?.message ?? '解析失败'}，议题交锋已跳过` };
+  }
+}
+
+/**
+ * Absolute locations the page needs to cite local files (the summary prompt links
+ * each debate side to `data/<date>.brief.json` and, when rendered, `site/<date>.html`).
+ * Paths come from the Host so a Mac and the VM each produce their own.
+ * @param {string} briefingDir - absolute `briefing/` directory.
+ * @param {string} dataDir - absolute directory holding *.brief.json.
+ * @returns {Promise<{ dataDir: string, briefingDir: string, siteDir: string, siteDates: string[] }>} the paths.
+ */
+async function readPaths(briefingDir, dataDir) {
+  const siteDir = join(briefingDir, 'site');
+  let siteDates = [];
+  try {
+    siteDates = (await readdir(siteDir))
+      .filter((name) => /^\d{4}-\d{2}-\d{2}\.html$/.test(name))
+      .map((name) => name.slice(0, 10))
+      .sort()
+      .reverse();
+  } catch {
+    siteDates = [];
+  }
+  return { dataDir, briefingDir, siteDir, siteDates };
+}
+
+/**
  * Register the plugin.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {{ dataDir?: string, topicsFile?: string }} [config] - plugin config.
  *   `dataDir`: absolute directory holding *.brief.json (direct mode).
  *   `topicsFile`: optional absolute path to topics.json (direct mode only).
+ *   debates.json always sits beside topics.json's default location: `<dataDir>/../debates.json`.
  */
 export function apply(ctx, config = {}) {
   const configuredDir = typeof config?.dataDir === 'string' ? config.dataDir.trim() : '';
@@ -253,6 +304,8 @@ export function apply(ctx, config = {}) {
             let project = null;
             let dataDir;
             let topicsFile;
+            let debatesFile;
+            let briefingDir;
             if (explicitProject) {
               if (explicitKey !== null && explicitKey !== '') {
                 project = await projectForKey(ctx, explicitKey);
@@ -264,6 +317,7 @@ export function apply(ctx, config = {}) {
               }
               dataDir = dataDirOf(project);
               topicsFile = join(project.path, 'briefing', 'topics.json');
+              debatesFile = join(project.path, 'briefing', 'debates.json');
             } else if (directMode) {
               dataDir = configuredDir;
               const parent = dirname(dataDir);
@@ -271,6 +325,8 @@ export function apply(ctx, config = {}) {
               topicsFile = configuredTopics !== '' && isAbsolute(configuredTopics)
                 ? configuredTopics
                 : join(dataDir, '..', 'topics.json');
+              debatesFile = join(dataDir, '..', 'debates.json');
+              briefingDir = parent;
             } else {
               const listed = await ctx.workspaceRegistry.list();
               const candidates = (Array.isArray(listed) ? listed : [])
@@ -286,6 +342,7 @@ export function apply(ctx, config = {}) {
               }
               dataDir = dataDirOf(project);
               topicsFile = join(project.path, 'briefing', 'topics.json');
+              debatesFile = join(project.path, 'briefing', 'debates.json');
             }
 
             let names;
@@ -327,6 +384,11 @@ export function apply(ctx, config = {}) {
               topics = {};
             }
 
+            /* 议题交锋：缺文件时不显示这一块；坏文件同样不显示，但进 warnings。 */
+            const debated = await readDebates(debatesFile);
+            if (debated.warning) warnings.push(debated.warning);
+            const paths = await readPaths(briefingDir ?? join(project.path, 'briefing'), dataDir);
+
             return json({
               ok: true,
               value: {
@@ -334,6 +396,8 @@ export function apply(ctx, config = {}) {
                 dataDir,
                 generatedAt: new Date().toISOString(),
                 topics,
+                debates: debated.debates,
+                paths,
                 days,
                 warnings,
                 fileCount: files.length,

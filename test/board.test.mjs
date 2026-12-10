@@ -313,3 +313,317 @@ test('unload: effect disposers unregister the route', async (t) => {
   assert.equal(harness.routes.size, 0);
   assert.equal(harness.routes.has(BOARD_PATH), false);
 });
+
+/* ---- 议题交锋 debates.json：与 topics.json 同级，进 board 信封的 debates 字段 ---- */
+
+const DEBATES = {
+  updated: '2026-11-29',
+  window_days: 7,
+  debates: [{
+    id: 'd1', title: '议题', question: '问题？', check: '检验节点', first_seen: '2026-11-28', last_seen: '2026-11-29', status: 'active',
+    sides: [
+      { stance: '甲', who: 'A', date: '2026-11-29', item: 'it-1', claim: '主张甲' },
+      { stance: '乙', who: 'B', date: '2026-11-28', item: 'it-1', claim: '主张乙' },
+    ],
+  }],
+};
+
+test('direct mode: debates.json beside topics.json lands in the envelope', async (t) => {
+  const root = await tempDir(t);
+  const dataDir = join(root, 'briefing', 'data');
+  await writeBrief(dataDir, '2026-11-29');
+  await writeFile(join(root, 'briefing', 'debates.json'), JSON.stringify(DEBATES), 'utf8');
+  const harness = createHarness();
+  apply(harness.ctx, { dataDir });
+  const { body } = await callBoard(harness);
+  assert.deepEqual(body.value.debates, DEBATES);
+  assert.deepEqual(body.value.warnings, []);
+});
+
+test('workspace scan: debates.json is read from <workspace>/briefing', async (t) => {
+  const root = await tempDir(t);
+  const ws = join(root, 'ws');
+  await writeBrief(join(ws, 'briefing', 'data'), '2026-11-29');
+  await writeFile(join(ws, 'briefing', 'debates.json'), JSON.stringify(DEBATES), 'utf8');
+  const harness = createHarness({ workspaces: [{ id: 'ws-1', title: 'WS', path: ws }] });
+  apply(harness.ctx, {});
+  const { body } = await callBoard(harness);
+  assert.equal(body.value.debates.debates[0].id, 'd1');
+});
+
+test('missing debates.json: debates is null and no warning', async (t) => {
+  const root = await tempDir(t);
+  const dataDir = join(root, 'data');
+  await writeBrief(dataDir, '2026-11-29');
+  const harness = createHarness();
+  apply(harness.ctx, { dataDir });
+  const { status, body } = await callBoard(harness);
+  assert.equal(status, 200);
+  assert.equal(body.value.debates, null);
+  assert.deepEqual(body.value.warnings, []);
+});
+
+test('corrupt or shapeless debates.json: debates is null and a warning names the file', async (t) => {
+  for (const text of ['{ not json', JSON.stringify({ updated: '2026-11-29' })]) {
+    const root = await tempDir(t);
+    const dataDir = join(root, 'data');
+    await writeBrief(dataDir, '2026-11-29');
+    await writeRaw(root, 'debates.json', text);
+    const harness = createHarness();
+    apply(harness.ctx, { dataDir });
+    const { status, body } = await callBoard(harness);
+    assert.equal(status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.value.debates, null);
+    assert.equal(body.value.days.length, 1);
+    assert.equal(body.value.warnings.length, 1);
+    assert.ok(body.value.warnings[0].startsWith('debates.json'));
+  }
+});
+
+/* 共享核心 board-host.js（Orca 插件用）：按 worker 的方式用 new Function 装载 CommonJS 源码。 */
+async function loadBoardHost() {
+  const { readFile } = await import('node:fs/promises');
+  const { createRequire } = await import('node:module');
+  const source = await readFile(new URL('../board-host.js', import.meta.url), 'utf8');
+  const module = { exports: {} };
+  new Function('module', 'exports', 'require', source)(module, module.exports, createRequire(import.meta.url));
+  return module.exports;
+}
+
+test('board-host.js: debates read from briefingDir, missing → null, corrupt → warning', async (t) => {
+  const host = await loadBoardHost();
+  const root = await tempDir(t);
+  const briefingDir = join(root, 'briefing');
+  const dataDir = join(briefingDir, 'data');
+  await writeBrief(dataDir, '2026-11-29');
+  const env = { dataDir, briefingDir, topicsPath: join(briefingDir, 'topics.json') };
+
+  const missing = await host.api('board', { env });
+  assert.equal(missing.ok, true);
+  assert.equal(missing.value.debates, null);
+  assert.deepEqual(missing.value.warnings, []);
+
+  await writeFile(join(briefingDir, 'debates.json'), JSON.stringify(DEBATES), 'utf8');
+  const present = await host.api('board', { env });
+  assert.deepEqual(present.value.debates, DEBATES);
+  assert.deepEqual(present.value.warnings, []);
+
+  // 没有 briefingDir 时退回 dataDir 上一级。
+  const fallback = await host.api('board', { env: { dataDir } });
+  assert.deepEqual(fallback.value.debates, DEBATES);
+
+  await writeFile(join(briefingDir, 'debates.json'), '[broken', 'utf8');
+  const corrupt = await host.api('board', { env });
+  assert.equal(corrupt.ok, true);
+  assert.equal(corrupt.value.debates, null);
+  assert.equal(corrupt.value.days.length, 1);
+  assert.ok(corrupt.value.warnings.some((w) => w.startsWith('debates.json')));
+});
+
+/* ---- 总结提示词：宿主给绝对路径（paths），前端用它引用本地文件 ---- */
+
+test('paths: both hosts report dataDir, briefingDir, siteDir and the rendered site dates', async (t) => {
+  const root = await tempDir(t);
+  const briefingDir = join(root, 'my briefing', '简报');
+  const dataDir = join(briefingDir, 'data');
+  await writeBrief(dataDir, '2026-11-29');
+  await writeRaw(join(briefingDir, 'site'), '2026-11-28.html', '<html></html>');
+  await writeRaw(join(briefingDir, 'site'), 'index.html', '<html></html>');
+  const expected = { dataDir, briefingDir, siteDir: join(briefingDir, 'site'), siteDates: ['2026-11-28'] };
+
+  const harness = createHarness();
+  apply(harness.ctx, { dataDir });
+  const { body } = await callBoard(harness);
+  assert.deepEqual(body.value.paths, expected);
+
+  const host = await loadBoardHost();
+  const answer = await host.api('board', { env: { dataDir, briefingDir } });
+  assert.deepEqual(answer.value.paths, expected);
+});
+
+test('paths: workspace mode points at <workspace>/briefing; no site dir gives no dates', async (t) => {
+  const root = await tempDir(t);
+  const ws = join(root, 'ws');
+  await writeBrief(join(ws, 'briefing', 'data'), '2026-11-29');
+  const harness = createHarness({ workspaces: [{ id: 'ws-1', title: 'WS', path: ws }] });
+  apply(harness.ctx, {});
+  const { body } = await callBoard(harness);
+  assert.deepEqual(body.value.paths, {
+    dataDir: join(ws, 'briefing', 'data'),
+    briefingDir: join(ws, 'briefing'),
+    siteDir: join(ws, 'briefing', 'site'),
+    siteDates: [],
+  });
+});
+
+/** 装载 client.js（假的模块加载器与 React），取出纯函数 debatePrompt。 */
+async function loadClientModule() {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
+  let captured = null;
+  const fakeWindow = { __ModuleLoader__: { load(mod) { captured = mod; } } };
+  new Function('window', source)(fakeWindow);
+  const React = { createElement() { return null; }, Fragment: 'fragment' };
+  return captured.factory((name) => {
+    assert.equal(name, 'react');
+    return React;
+  });
+}
+
+test('debatePrompt: cites each side by data file + item id, absolute path, encoded file:// link and site page', async () => {
+  const { debatePrompt } = await loadClientModule();
+  const paths = {
+    dataDir: '/Users/demo user/Shared Folder/研究/briefing/data',
+    briefingDir: '/Users/demo user/Shared Folder/研究/briefing',
+    siteDir: '/Users/demo user/Shared Folder/研究/briefing/site',
+    siteDates: ['2026-11-29'],
+  };
+  const days = [{ date: '2026-11-29', items: [{ id: 'it-1', headline: '条目甲的题头' }] }];
+  const text = debatePrompt(DEBATES.debates, { paths, days, updated: DEBATES.updated, windowDays: 7 });
+
+  assert.match(text, /^# 议题交锋总结：议题/);
+  assert.ok(text.includes('- 问题：问题？'));
+  assert.ok(text.includes('- 检验节点：检验节点'));
+  assert.ok(text.includes('立场「甲」'));
+  assert.ok(text.includes('A（2026-11-29）：主张甲'));
+  assert.ok(text.includes('原条目：条目甲的题头'));
+  assert.ok(text.includes('引用：data/2026-11-29.brief.json 条目 it-1'));
+  assert.ok(text.includes('引用：data/2026-11-28.brief.json 条目 it-1'));
+  assert.ok(text.includes('路径：/Users/demo user/Shared Folder/研究/briefing/data/2026-11-29.brief.json'));
+  const encoded = 'file:///Users/demo%20user/Shared%20Folder/%E7%A0%94%E7%A9%B6/briefing';
+  assert.ok(text.includes(`链接：${encoded}/data/2026-11-29.brief.json`));
+  // 网页版只对存在的日期给出，并带条目锚点。
+  assert.ok(text.includes('网页：/Users/demo user/Shared Folder/研究/briefing/site/2026-11-29.html#it-1'));
+  assert.ok(text.includes(`网页链接：${encoded}/site/2026-11-29.html#it-1`));
+  assert.ok(!text.includes('site/2026-11-28.html'));
+  // 要求：分歧实质、证据强弱、下一步材料。
+  for (const ask of ['分歧的实质', '证据更硬', '下一步该追的材料']) assert.ok(text.includes(ask), ask);
+  assert.ok(!text.includes('共同的分歧根源'), 'single-debate prompt has no cross-debate ask');
+});
+
+test('debatePrompt: several debates are numbered; without paths only relative refs are given', async () => {
+  const { debatePrompt } = await loadClientModule();
+  const two = [DEBATES.debates[0], { ...DEBATES.debates[0], id: 'd2', title: '议题二', status: 'cooling' }];
+  const text = debatePrompt(two, {});
+  assert.match(text, /^# 议题交锋总结（2 个议题）/);
+  assert.ok(text.includes('## 议题 1：议题'));
+  assert.ok(text.includes('## 议题 2：议题二'));
+  assert.ok(text.includes('- 状态：降温'));
+  assert.ok(text.includes('共同的分歧根源'));
+  assert.ok(text.includes('引用：data/2026-11-29.brief.json 条目 it-1'));
+  assert.ok(!text.includes('file://'));
+  assert.ok(!text.includes('路径：'));
+});
+
+test('debateSignature: sides as date|item|who, sorted by code point, joined by newlines', async () => {
+  const { debateSignature } = await loadClientModule();
+  const debate = {
+    sides: [
+      { who: '齐红威', date: '2026-11-29', item: 'it-3', claim: '说法不进签名' },
+      { who: '李银川', date: '2026-11-29', item: 'it-3' },
+      { who: 'Ege Erdil', date: '2026-11-28', item: 'it-3' },
+    ],
+  };
+  // 李（U+674E）排在齐（U+9F50）前面；日期先比，所以 11-28 在最前。
+  assert.equal(debateSignature(debate), '2026-11-28|it-3|Ege Erdil\n2026-11-29|it-3|李银川\n2026-11-29|it-3|齐红威');
+  // 与 sides 的先后无关，与 stance、claim 无关。
+  const shuffled = { sides: [debate.sides[2], { ...debate.sides[0], stance: '另一个立场', claim: '换了说法' }, debate.sides[1]] };
+  assert.equal(debateSignature(shuffled), debateSignature(debate));
+  // 按码点排序（与 Python sorted 一致）：U+FF5E 在扩展区的 U+20000 之前；按 UTF-16 代码单元排会反过来。
+  const astral = { sides: [{ who: '\u{20000}', date: 'd', item: 'i' }, { who: '～', date: 'd', item: 'i' }] };
+  assert.equal(debateSignature(astral), 'd|i|～\nd|i|\u{20000}');
+  // 缺字段写成空串；没有 sides 或不是对象的 side 不进签名。
+  assert.equal(debateSignature({ sides: [{ who: 'A' }, null, 'x'] }), '||A');
+  assert.equal(debateSignature({}), '');
+});
+
+test('debateSummary: fresh when the signature matches, stale when the sides changed, missing without content', async () => {
+  const { debateSummary, debateSignature } = await loadClientModule();
+  const base = {
+    sides: [
+      { stance: '甲', who: 'A', date: '2026-11-29', item: 'it-1' },
+      { stance: '乙', who: 'B', date: '2026-11-28', item: 'it-2' },
+    ],
+  };
+  const summary = { updated: '2026-11-29', signature: debateSignature(base), crux: ' 实质 ', stronger: '更硬', next: ['追甲', '', 3, '追乙'], check: '检验' };
+  const fresh = debateSummary({ ...base, summary });
+  assert.equal(fresh.state, 'fresh');
+  assert.equal(fresh.summary.crux, '实质');
+  assert.deepEqual(fresh.summary.next, ['追甲', '追乙']);
+  assert.equal(fresh.summary.updated, '2026-11-29');
+
+  // 新增一方、换了条目：签名对不上，旧总结照常返回。
+  const added = { ...base, sides: [...base.sides, { stance: '乙', who: 'C', date: '2026-11-30', item: 'it-1' }], summary };
+  assert.equal(debateSummary(added).state, 'stale');
+  assert.equal(debateSummary(added).summary.crux, '实质');
+  const moved = { sides: [base.sides[0], { ...base.sides[1], item: 'it-9' }], summary };
+  assert.equal(debateSummary(moved).state, 'stale');
+  // 没写签名也算过期。
+  assert.equal(debateSummary({ ...base, summary: { ...summary, signature: undefined } }).state, 'stale');
+  // next 写成一个字符串时收成一条。
+  assert.deepEqual(debateSummary({ ...base, summary: { ...summary, next: '只有一条' } }).summary.next, ['只有一条']);
+
+  // 缺失：没有 summary、不是对象、四个正文字段都空。
+  for (const value of [undefined, null, 'text', [], {}, { signature: debateSignature(base), crux: ' ', next: [] }]) {
+    const got = debateSummary({ ...base, summary: value });
+    assert.equal(got.state, 'missing', JSON.stringify(value));
+    assert.equal(got.summary, null);
+  }
+});
+
+test('overviewSignature / debateOverview: active debates by id, each id + summary.signature, joined by a blank line', async () => {
+  const { overviewSignature, debateOverview, debateSignature } = await loadClientModule();
+  const one = { id: '议题乙', status: 'active', sides: [{ who: '乙', date: 'd', item: 'i' }] };
+  one.summary = { signature: debateSignature(one), crux: 'x' };
+  const two = { id: 'alpha', status: 'active', sides: [{ who: '甲', date: 'd', item: 'i' }] };
+  const cool = { id: 'zzz', status: 'cooling', sides: [], summary: { signature: 's', crux: 'y' } };
+  const debates = [one, cool, two];
+  // alpha 在「议」之前；没有总结的议题签名为空串；降温的不算。
+  assert.equal(overviewSignature(debates), 'alpha\n\n\n议题乙\nd|i|乙');
+
+  const file = { debates, overview: { updated: '2026-12-10', signature: overviewSignature(debates), text: ' 总览 ' } };
+  assert.deepEqual(debateOverview(file), { overview: { updated: '2026-12-10', text: '总览', signature: file.overview.signature }, state: 'fresh' });
+  // 某个活跃议题的总结重写了：总览过期。降温议题的总结变了不影响。
+  assert.equal(debateOverview({ ...file, debates: [{ ...one, summary: { ...one.summary, signature: '新' } }, cool, two] }).state, 'stale');
+  assert.equal(debateOverview({ ...file, debates: [one, { ...cool, summary: { signature: '新', crux: 'y' } }, two] }).state, 'fresh');
+  // 新增活跃议题：总览过期。
+  assert.equal(debateOverview({ ...file, debates: [...debates, { id: 'beta', sides: [] }] }).state, 'stale');
+  // 缺失：没有 overview、text 为空、文件为 null。
+  assert.equal(debateOverview({ debates }).state, 'missing');
+  assert.equal(debateOverview({ debates, overview: { text: '  ', signature: '' } }).state, 'missing');
+  assert.equal(debateOverview(null).state, 'missing');
+});
+
+test('examples/briefing/debates.json: summaries and overview follow the rules, one summary is stale on purpose', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { debateSummary, debateOverview } = await loadClientModule();
+  const file = JSON.parse(await readFile(new URL('../examples/briefing/debates.json', import.meta.url), 'utf8'));
+  const states = Object.fromEntries(file.debates.map((one) => [one.id, debateSummary(one).state]));
+  assert.deepEqual(states, { 'superintelligence-pause': 'fresh', 'embodied-data-route': 'stale', 'app-vs-model': 'fresh' });
+  assert.equal(debateOverview(file).state, 'fresh');
+  for (const one of file.debates) {
+    const { summary } = debateSummary(one);
+    assert.ok(summary.crux && summary.stronger && summary.check, one.id);
+    assert.ok(summary.next.length >= 1 && summary.next.length <= 3, one.id);
+    assert.match(one.summary.updated, /^\d{4}-\d{2}-\d{2}$/);
+  }
+});
+
+test('mark: masthead, sidebar entry, icon.svg and the Orca panel icon draw one and the same path', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const client = await loadClientModule();
+  assert.match(client.mark, /^M[\dMmHhVvLlZz .,-]+$/);
+
+  const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
+  /* 页内不再另画图形：刊头和侧栏入口都只引用 BOARD_MARK，没有第二份坐标。 */
+  assert.equal(source.match(/h\('path', \{ d: BOARD_MARK \}\)/g)?.length, 2);
+  assert.doesNotMatch(source, /h\('rect'/);
+
+  const svg = await readFile(new URL('../icon.svg', import.meta.url), 'utf8');
+  assert.deepEqual([...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]), [client.mark]);
+
+  const manifest = JSON.parse(await readFile(new URL('../orca-plugin/orca-plugin.json', import.meta.url), 'utf8'));
+  const icons = manifest.contributes.panels.map((panel) => panel.icon);
+  assert.deepEqual(icons, [{ path: client.mark, viewBox: '0 0 24 24', mode: 'fill' }]);
+});
