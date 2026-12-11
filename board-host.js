@@ -16,7 +16,7 @@
  *     ctx = { method, params, env }。返回 { ok:true, value } 或 { ok:false, error:{code,message} }。
  *   - env 由宿主注入：
  *       dataDir       必填，briefing/data 绝对路径（*.brief.json）
- *       briefingDir   briefing/ 绝对路径；缺省取 dataDir 上一级。debates.json 与 site/ 在这里
+ *       briefingDir   briefing/ 绝对路径；缺省取 dataDir 上一级。debates.json、companies.json 与 site/ 在这里
  *       topicsPath    topics.json 绝对路径；缺省 <dataDir 上一级>/topics.json
  *       favoritesPath 收藏存储的建议位置（预留，当前没有路由使用）
  *       now           ISO8601 当前时间（预留）
@@ -101,6 +101,50 @@ async function readDebates(file) {
   }
 }
 
+/** 公司追踪里固定的四家公司，页面按这个顺序排；文件里多出来的公司排在后面。 */
+const COMPANY_ORDER = ['anthropic', 'openai', 'google-deepmind', 'nvidia'];
+
+/** 公司 id 的格式：小写字母、数字和连字符。参数里的 id 只在已读入的数据里比对，不拼进文件路径。 */
+const COMPANY_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/**
+ * 读取公司追踪 briefing/companies.json，做法与 readDebates 相同：缺文件是常态，companies 为 null、不报警告；
+ * 读不了或结构不对同样为 null，但回传一条警告。
+ * 只留下有字符串 id 的公司，own / others / tensions 不是数组时当作空数组，按 COMPANY_ORDER 排序。
+ * @param {string} file
+ * @returns {Promise<{ companies: object|null, warning: string|null }>}
+ */
+async function readCompanies(file) {
+  let text;
+  try {
+    text = await fsp.readFile(file, 'utf8');
+  } catch (cause) {
+    if (cause && cause.code === 'ENOENT') return { companies: null, warning: null };
+    return { companies: null, warning: `companies.json：${reason(cause, '读取失败')}，公司追踪已跳过` };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (cause) {
+    return { companies: null, warning: `companies.json：${(cause && cause.message) || '解析失败'}，公司追踪已跳过` };
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.companies)) {
+    return { companies: null, warning: 'companies.json：缺少 companies 数组，公司追踪已跳过' };
+  }
+  const arr = (value) => (Array.isArray(value) ? value.filter((entry) => entry && typeof entry === 'object') : []);
+  const rank = (id) => {
+    const at = COMPANY_ORDER.indexOf(id);
+    return at < 0 ? COMPANY_ORDER.length : at;
+  };
+  const companies = parsed.companies
+    .filter((one) => one && typeof one === 'object' && typeof one.id === 'string' && one.id.trim() !== '')
+    .map((one) => ({ ...one, own: arr(one.own), others: arr(one.others), tensions: arr(one.tensions) }))
+    .map((one, index) => ({ one, index }))
+    .sort((a, b) => rank(a.one.id) - rank(b.one.id) || a.index - b.index)
+    .map(({ one }) => one);
+  return { companies: { ...parsed, companies }, warning: null };
+}
+
 /**
  * 页面引用本地文件要用的绝对路径：总结提示词把每一方指向 data/<date>.brief.json，
  * 有网页版时再给 site/<date>.html。路径由宿主给，Mac 与虚拟机各自生成自己的路径。
@@ -130,7 +174,7 @@ function isProject(value) {
 }
 
 /**
- * 读取 dataDir 下 *.brief.json（倒序，最多 90 期）＋ topics.json ＋ debates.json，返回看板信封。
+ * 读取 dataDir 下 *.brief.json（倒序，最多 90 期）＋ topics.json ＋ debates.json ＋ companies.json，返回看板信封。
  * @param {object} env 见文件头的 env 说明
  * @returns {Promise<{ ok: true, value: object } | { ok: false, error: { code: string, message: string } }>}
  */
@@ -148,6 +192,7 @@ async function readBoard(env, options) {
   const project = isProject(env.project) ? env.project : makeProject(parent);
   const topicsFile = env.topicsPath || path.join(parent, 'topics.json');
   const debatesFile = path.join(briefingDir, 'debates.json');
+  const companiesFile = path.join(briefingDir, 'companies.json');
 
   let names;
   try {
@@ -200,6 +245,9 @@ async function readBoard(env, options) {
   /* 议题交锋：缺文件时不显示这一块；坏文件同样不显示，但进 warnings。 */
   const debated = await readDebates(debatesFile);
   if (debated.warning) warnings.push(debated.warning);
+  /* 公司追踪：同一套读法，缺文件时页面入口隐藏。 */
+  const tracked = await readCompanies(companiesFile);
+  if (tracked.warning) warnings.push(tracked.warning);
   const paths = await readPaths(briefingDir, dataDir);
 
   return {
@@ -210,6 +258,7 @@ async function readBoard(env, options) {
       generatedAt: new Date().toISOString(),
       topics,
       debates: debated.debates,
+      companies: tracked.companies,
       paths,
       days,
       warnings,
@@ -332,6 +381,38 @@ async function listDebates(env, params) {
   };
 }
 
+/**
+ * 'companies'：公司追踪。params.id 可选，给了只返回那一家（id 只在已读入的数据里比对）。
+ * value = { available, updated, total, ids, companies, warnings }；没有 companies.json 时 available 为 false、companies 为空数组。
+ */
+async function listCompanies(env, params) {
+  const id = optString(params, 'id');
+  if (id !== '' && !COMPANY_ID_RE.test(id)) return badParam(`公司 id「${id.slice(0, 40)}」格式不对，应为小写字母、数字和连字符，如 anthropic。`);
+  const board = await readBoard(env, { days: 1 });
+  if (!board.ok) return board;
+  const file = board.value.companies;
+  const all = file ? file.companies : [];
+  const ids = all.map((one) => one.id);
+  let companies = all;
+  if (id !== '') {
+    companies = all.filter((one) => one.id === id);
+    if (file && companies.length === 0) {
+      return { ok: false, error: { code: 'company-not-found', message: `companies.json 里没有公司「${id}」。现有公司：${ids.join('、') || '（没有公司）'}。` } };
+    }
+  }
+  return {
+    ok: true,
+    value: {
+      available: Boolean(file),
+      updated: file && typeof file.updated === 'string' ? file.updated : null,
+      total: all.length,
+      ids,
+      companies,
+      warnings: board.value.warnings.filter((w) => w.startsWith('companies.json')),
+    },
+  };
+}
+
 /** 一条里参与检索的文本，按字段给权重。旧稿的 thesis / chain / points 也算。 */
 function searchFields(item) {
   const fields = [];
@@ -444,6 +525,8 @@ async function api(name, ctx) {
       return getBrief(env, params);
     case 'debates':
       return listDebates(env, params);
+    case 'companies':
+      return listCompanies(env, params);
     case 'search':
       return search(env, params);
 
@@ -456,6 +539,6 @@ async function api(name, ctx) {
 }
 
 module.exports = {
-  readBoard, readDebates, readPaths, hasBriefs, api, makeProject, normalizePath,
-  listBriefs, getBrief, listDebates, search, headlineOf, MAX_DAYS, DATE_RE,
+  readBoard, readDebates, readCompanies, readPaths, hasBriefs, api, makeProject, normalizePath,
+  listBriefs, getBrief, listDebates, listCompanies, search, headlineOf, MAX_DAYS, DATE_RE, COMPANY_ORDER,
 };

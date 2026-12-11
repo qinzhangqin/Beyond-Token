@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "updated": "2026-11-29",
+  "companies": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "aliases": [
+        "Anthropic",
+        "Claude"
+      ],
+      "own": [
+        {
+          "date": "2024-10-11",
+          "kind": "essay",
+          "who": "Dario Amodei",
+          "role": "Anthropic CEO",
+          "title": "Machines of Loving Grace",
+          "url": "https://www.darioamodei.com/essay/machines-of-loving-grace",
+          "claim": "强大 AI 可能把几十年的生物医学进展压缩进五到十年。",
+          "topic": "model"
+        }
+      ],
+      "others": [
+        {
+          "date": "2026-11-28",
+          "item": "it-2",
+          "who": "Gabe Greenberg",
+          "role": "G2i 创始人兼 CEO",
+          "claim": "前沿实验室为独占数据付更高价、共享数据换折扣，研究员六十秒可花掉一千万美元。",
+          "lean": "neutral",
+          "topic": "bizmodel"
+        }
+      ],
+      "tensions": [],
+      "summary": {
+        "updated": "2026-11-29",
+        "stance": "示例数据里只有一篇署名长文和一次作为数据采购方被提及。",
+        "shifts": "没有。",
+        "watch": [
+          "前沿实验室的数据采购预算"
+        ],
+        "signature": "2024-10-11|https://www.darioamodei.com/essay/machines-of-loving-grace|Dario Amodei\n2026-11-28|it-2|Gabe Greenberg"
+      }
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "aliases": [
+        "OpenAI",
+        "ChatGPT"
+      ],
+      "own": [],
+      "others": [],
+      "tensions": []
+    },
+    {
+      "id": "google-deepmind",
+      "name": "Google DeepMind",
+      "aliases": [
+        "DeepMind",
+        "Gemini"
+      ],
+      "own": [
+        {
+          "date": "2026-11-28",
+          "item": "it-3",
+          "who": "Ege Erdil",
+          "role": "Google DeepMind 研究者",
+          "claim": "纯软件奇点三年内发生的概率约两成，全面自动化中位数 2040 年；认为现在暂停公众仍不懂利害。",
+          "topic": "safety"
+        }
+      ],
+      "others": [],
+      "tensions": []
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA",
+      "aliases": [
+        "NVIDIA",
+        "英伟达"
+      ],
+      "own": [],
+      "others": [],
+      "tensions": []
+    }
+  ]
+}

@@ -260,7 +260,7 @@ export function formatDebate(debate, { helpers, paths, days, updated, windowDays
   if (sides.length > limit) lines.push(`（另有 ${sides.length - limit} 方未列出，可加大 limit。）`, '');
 
   const { state, summary } = helpers.debateSummary(debate);
-  lines.push(`## AI 总结（${stateLabel(state)}${summary && summary.updated ? `，写于 ${summary.updated}` : ''}）`, '');
+  lines.push(`## AI 总结（${companyStateLabel(state)}${summary && summary.updated ? `，写于 ${summary.updated}` : ''}）`, '');
   if (summary) {
     if (summary.crux) lines.push(`- **分歧实质**：${summary.crux}`);
     if (summary.stronger) lines.push(`- **哪方证据更硬**：${summary.stronger}`);
@@ -300,4 +300,103 @@ export function formatSearch(value, { topics, filters }) {
   for (const hit of value.hits) lines.push(`- ${hit.date} ${hit.id}：${hit.snippet}`);
   lines.push('', '看单条详情：get_brief（date, item_id）。');
   return lines.join('\n');
+}
+
+/** 公司追踪里的一条说法：日期 · 谁（职务）〔标签〕：说法（出处）。长文与没进简报的发文写标题和原文链接。 */
+function companyLine(entry, { t, side }) {
+  const tags = [];
+  if (entry.kind === 'essay') tags.push(t('board.coEssay'));
+  if (side === 'others' && ['bull', 'bear', 'neutral'].includes(entry.lean)) tags.push(t(`board.lean.${entry.lean}`));
+  if (['model', 'agent', 'infra', 'bizmodel', 'policy', 'safety', 'other'].includes(entry.topic)) tags.push(t(`board.coTopic.${entry.topic}`));
+  else if (entry.topic) tags.push(String(entry.topic));
+  const who = `${entry.who || '—'}${entry.role ? `（${entry.role}）` : ''}`;
+  const title = entry.title ? `《${entry.title}》` : '';
+  const source = entry.item ? `${entry.date} ${entry.item}` : entry.url ? `原文 ${entry.url}` : '';
+  const date = entry.date_precision === 'month' && typeof entry.date === 'string' ? entry.date.slice(0, 7) : entry.date;
+  return `- ${date || '—'} · ${who}${tags.length > 0 ? `〔${tags.join(' · ')}〕` : ''}：${title}${entry.claim || ''}${source ? `（${source}）` : ''}`;
+}
+
+/** 公司总结状态的中文：说法变了，不是立场变了。 */
+function companyStateLabel(state) {
+  return { fresh: '最新', stale: '已过期（有新说法）', missing: '还没有总结' }[state] || state;
+}
+
+/** 按日期倒序。 */
+function newestFirst(entries) {
+  return list(entries).map((entry, index) => ({ entry, index }))
+    .sort((a, b) => (String(b.entry.date ?? '') > String(a.entry.date ?? '') ? 1 : String(b.entry.date ?? '') < String(a.entry.date ?? '') ? -1 : a.index - b.index))
+    .map(({ entry }) => entry);
+}
+
+/** 公司的显示名：四家固定的公司用看板词条。 */
+function companyName(company, t) {
+  return ['anthropic', 'openai', 'google-deepmind', 'nvidia'].includes(company.id) ? t(`board.coName.${company.id}`) : String(company.name || company.id);
+}
+
+/** 'companies'（不给 id）→ Markdown：四家公司的概况。 */
+export function formatCompanies(value, { helpers }) {
+  const { t } = helpers;
+  if (!value.available) {
+    return '# 公司追踪\n\n还没有 companies.json：数据目录上一级（briefing/）里没有公司追踪文件，或文件读不了。' +
+      (value.warnings.length > 0 ? `\n\n${value.warnings.join('；')}` : '');
+  }
+  const lines = [`# 公司追踪（${value.total} 家公司；更新于 ${value.updated || '—'}）`, ''];
+  lines.push('| id | 公司 | 自己说 | 别人说 | 对不上 | 最近一条 | 总结 |', '|---|---|---|---|---|---|---|');
+  for (const company of value.companies) {
+    const latest = newestFirst([...list(company.own), ...list(company.others)])[0];
+    const { state } = helpers.companySummary(company);
+    lines.push(`| ${cell(company.id)} | ${cell(companyName(company, t))} | ${list(company.own).length} | ${list(company.others).length} | ${list(company.tensions).length} | ${cell(latest ? `${latest.date} ${latest.who || ''}` : '')} | ${companyStateLabel(state)} |`);
+  }
+  lines.push('');
+  for (const company of value.companies) {
+    const { summary } = helpers.companySummary(company);
+    if (summary && summary.stance) lines.push(`- **${companyName(company, t)}**：${summary.stance}`);
+  }
+  lines.push('', '看一家公司的全部说法、对不上的地方和 AI 总结：get_companies（id）。');
+  return lines.join('\n');
+}
+
+/** 'companies'（给 id）→ Markdown：一家公司。 */
+export function formatCompany(company, { helpers, updated, limit }) {
+  const { t } = helpers;
+  const own = newestFirst(company.own);
+  const others = newestFirst(company.others);
+  const tensions = list(company.tensions);
+  const lines = [`# 公司追踪：${companyName(company, t)}`, ''];
+  lines.push(`- 自己说 ${own.length} 条，别人说 ${others.length} 条，对不上 ${tensions.length} 处；公司表更新于 ${updated || '—'}`);
+  if (list(company.aliases).length > 0) lines.push(`- 识别用的名字：${company.aliases.join('、')}`);
+  lines.push('');
+
+  const { state, summary } = helpers.companySummary(company);
+  lines.push(`## AI 总结（${companyStateLabel(state)}${summary && summary.updated ? `，写于 ${summary.updated}` : ''}）`, '');
+  if (summary) {
+    if (summary.stance) lines.push(`- **${t('board.coStance')}**：${summary.stance}`);
+    if (summary.shifts) lines.push(`- **${t('board.coShifts')}**：${summary.shifts}`);
+    if (summary.watch.length > 0) {
+      lines.push(`- **${t('board.coWatch')}**：`);
+      for (const one of summary.watch) lines.push(`  - ${one}`);
+    }
+  } else {
+    lines.push('还没有总结，下次日更时写好。');
+  }
+  if (state === 'stale') lines.push('', '有新的说法，总结将在下次日更时重写，上面仍是上一版。');
+  lines.push('');
+
+  for (const [side, entries, title] of [['own', own, t('board.coOwn')], ['others', others, t('board.coOthers')]]) {
+    lines.push(`## ${title}（${entries.length} 条）`, '');
+    if (entries.length === 0) lines.push(side === 'own' ? t('board.coOwnEmpty') : t('board.coOthersEmpty'));
+    for (const entry of entries.slice(0, limit)) lines.push(companyLine(entry, { t, side }));
+    if (entries.length > limit) lines.push('', `（另有 ${entries.length - limit} 条未列出，可加大 limit。）`);
+    lines.push('');
+  }
+
+  lines.push(`## ${t('board.coTensions')}`, '');
+  if (tensions.length === 0) lines.push(t('board.coTensionsNone'));
+  for (const one of tensions) {
+    const kind = one.kind === 'shift' ? 'shift' : 'vs_others';
+    const refs = list(one.refs).map((ref) => [ref && ref.date, ref && (ref.item || ref.url)].filter(Boolean).join(' ')).filter(Boolean);
+    lines.push(`- 【${t(`board.coTension.${kind}`)}】${one.text || ''}${refs.length > 0 ? `（出处：${refs.join('、')}）` : ''}`);
+  }
+  lines.push('', '看某一条的全文：get_brief（date, item_id）。');
+  return lines.join('\n').trimEnd();
 }

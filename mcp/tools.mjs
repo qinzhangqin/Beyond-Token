@@ -7,7 +7,7 @@
  */
 import { dirname, join } from 'node:path';
 import {
-  MAX_TEXT, cap, formatBriefs, formatDebate, formatDebates, formatIssue, formatItem, formatSearch,
+  MAX_TEXT, cap, formatBriefs, formatCompanies, formatCompany, formatDebate, formatDebates, formatIssue, formatItem, formatSearch,
 } from './format.mjs';
 
 /** 看板界面资源。 */
@@ -79,6 +79,20 @@ export function toolDefinitions({ ui }) {
         additionalProperties: false,
       },
       annotations: { title: '议题详情', ...READ_ONLY },
+    },
+    {
+      name: 'get_companies',
+      title: '公司追踪',
+      description: '公司追踪：Anthropic、OpenAI、Google DeepMind、英伟达四家公司自己怎么说（员工与高管访谈、官方发文、署名长文）、别人怎么说它（投资人、对手、分析师、媒体，标看多看空），两边对不上或前后口风变了的地方，以及 AI 总结。不给 id 列出四家的概况，给 id 看一家的全部说法。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', maxLength: 40, description: '公司 id：anthropic、openai、google-deepmind 或 nvidia；不给则列出全部公司的概况' },
+          limit: int(1, 50, 15, '看一家时，「它自己说」「别人怎么说它」两栏各最多列几条，默认 15'),
+        },
+        additionalProperties: false,
+      },
+      annotations: { title: '公司追踪', ...READ_ONLY },
     },
     {
       name: 'search',
@@ -231,6 +245,14 @@ export function createToolRunner({ host, helpers, root, settings, setupHelp }) {
         windowDays: file.window_days,
         limit: clampInt(args.limit, 1, 40, 20),
       }));
+    },
+
+    async get_companies(args, env) {
+      const id = str(args.id);
+      const answer = await host.api('companies', { params: { id }, env });
+      if (!answer.ok) return failed(answer);
+      if (id === '' || !answer.value.available) return text(formatCompanies(answer.value, { helpers }));
+      return text(formatCompany(answer.value.companies[0], { helpers, updated: answer.value.updated, limit: clampInt(args.limit, 1, 50, 15) }));
     },
 
     async search(args, env) {

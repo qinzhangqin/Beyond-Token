@@ -6,9 +6,11 @@
  * one exact Fetch route (GET /api/beyond-token/board); it never sends a model
  * request, never writes a file, and works while a Session is running.
  *
- * Four views: home (masthead + latest issue), briefs (date list + reader),
- * debates (one card per debate, one or two columns by width), and method
- * (annotation definitions + this issue's method and exclusions).
+ * Four views: home (masthead + latest issue), briefs (date list + reader, each
+ * issue closing with a folded method note), debates (one card per debate, one
+ * or two columns by width), and companies (what four companies say about
+ * themselves and what others say about them). Label definitions live in hover
+ * notes beside the labels they explain.
  */
 window.__ModuleLoader__.load({
   id: 'beyond-token',
@@ -199,6 +201,59 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 一家公司当前说法的签名：own 与 others 的每一条写成 "date|item-or-url|who"（有条目 id 用 id，没有用 url），
+     * 按码点字典序排序后用 "\n" 连接。与 briefing/companies_sig.py 的 company_signature 同一规则；
+     * 日更任务写总结时把签名记进 summary.signature，两者对不上说明有新说法、总结还没重写。
+     * @param {object} company - companies.json 里的一家公司。
+     * @returns {string} the signature.
+     */
+    function companySignature(company) {
+      const text = (value) => (value === undefined || value === null ? '' : String(value));
+      const rows = [
+        ...(Array.isArray(company?.own) ? company.own : []),
+        ...(Array.isArray(company?.others) ? company.others : []),
+      ];
+      return rows
+        .filter((row) => row && typeof row === 'object')
+        .map((row) => `${text(row.date)}|${text(row.item) !== '' ? text(row.item) : text(row.url)}|${text(row.who)}`)
+        .sort(codePointCompare)
+        .join('\n');
+    }
+
+    /**
+     * 整理一家公司的 AI 总结：stance、shifts 只认非空字符串，watch 收成字符串数组；三项都空时视为没有总结。
+     * @param {object} company - 一家公司。
+     * @returns {{ summary: object|null, state: 'fresh'|'stale'|'missing' }} 总结与它的状态。
+     */
+    function companySummary(company) {
+      const raw = company?.summary;
+      const str = (value) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : '');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { summary: null, state: 'missing' };
+      const watch = (Array.isArray(raw.watch) ? raw.watch : [raw.watch]).map(str).filter(Boolean);
+      const summary = {
+        updated: str(raw.updated), signature: typeof raw.signature === 'string' ? raw.signature : null,
+        stance: str(raw.stance), shifts: str(raw.shifts), watch,
+      };
+      if (!summary.stance && !summary.shifts && watch.length === 0) return { summary: null, state: 'missing' };
+      return { summary, state: summary.signature === companySignature(company) ? 'fresh' : 'stale' };
+    }
+
+    /**
+     * 实际显示哪一页。看板有四页：首页 home、简报 brief、议题交锋 debate、公司追踪 company；
+     * 没有数据的页面无从显示，一律落回首页；已撤掉的口径页 method 和不认识的名字也落回首页。
+     * @param {string} view - 请求的页面。
+     * @param {{ days?: number, debates?: number, companies?: number }} counts - 简报期数、议题数、公司数。
+     * @returns {'home'|'brief'|'debate'|'company'} the page to render.
+     */
+    function boardView(view, counts = {}) {
+      const has = (n) => typeof n === 'number' && n > 0;
+      if (view === 'brief') return has(counts.days) ? 'brief' : 'home';
+      if (view === 'debate') return has(counts.debates) ? 'debate' : 'home';
+      if (view === 'company') return has(counts.companies) ? 'company' : 'home';
+      return 'home';
+    }
+
+    /**
      * Token之上 图记「词元」，全套只有这一个定义：底下一排三枚小方块是词元（Token），上面的大方块是建在它们之上的东西。
      * 图形排在 8×8 的模数上（一格 2.5）：大方块占 5 格，正好压住两枚词元，第三枚留在线外；词元占 2 格，间隔占 1 格。
      * 24×24 的单条 path，按填充画，颜色取 currentColor。页内刊头、DSH 左侧栏入口、
@@ -353,8 +408,6 @@ window.__ModuleLoader__.load({
 .ib-root .ib-gdate button:hover{text-decoration:underline;text-underline-offset:3px}
 .ib-root .ib-gdate button[aria-current="date"]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 
-.ib-root .ib-foot{margin:18px 10px 0 14px;padding-top:10px;border-top:1px solid var(--ib-line)}
-.ib-root .ib-fold-meta{color:var(--ib-fg2);font-variant-numeric:tabular-nums}
 .ib-root .ib-legend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;align-items:baseline;margin:0}
 .ib-root .ib-legend dd{margin:0}
 
@@ -421,7 +474,7 @@ window.__ModuleLoader__.load({
 
 
 /*
- * —— 第二轮新增：品牌区、全局导航、首页、口径页 ——
+ * —— 第二轮新增：品牌区、全局导航、首页、公司追踪页 ——
  * 宿主浅色下 bg-base、bg-layer-1、bg-layer-2 同为 #fff，brand-primary 与 label-primary 同值，
  * 所以分区只靠线，品牌只靠字号、衬线刊头与一条粗线，不靠底色和强调色。
  */
@@ -439,9 +492,9 @@ window.__ModuleLoader__.load({
 .ib-root .ib-nb{white-space:nowrap}
 
 /* 首页：整页一个滚动区，刊名区随内容滚走，不占内页的高度 */
-.ib-root .ib-home,.ib-root .ib-method,.ib-root .ib-debpage{flex:1;min-height:0;overflow-y:auto;outline:0;padding-bottom:40px;scrollbar-width:thin;scrollbar-color:var(--ib-thumb) transparent}
-.ib-root .ib-method,.ib-root .ib-debpage{margin-top:10px;border-top:1px solid var(--ib-line2)}
-.ib-root .ib-debpage{padding-top:clamp(14px,1.8cqi,22px)}
+.ib-root .ib-home,.ib-root .ib-copage,.ib-root .ib-debpage{flex:1;min-height:0;overflow-y:auto;outline:0;padding-bottom:40px;scrollbar-width:thin;scrollbar-color:var(--ib-thumb) transparent}
+.ib-root .ib-copage,.ib-root .ib-debpage{margin-top:10px;border-top:1px solid var(--ib-line2)}
+.ib-root .ib-debpage,.ib-root .ib-copage{padding-top:clamp(14px,1.8cqi,22px)}
 .ib-root .ib-mast{padding:clamp(4px,1cqi,14px) 0 clamp(20px,2.6cqi,32px)}
 .ib-root .ib-mast .ib-topl{align-items:baseline;column-gap:26px}
 .ib-root .ib-mast .ib-brand{font-size:clamp(28px,3.4cqi,38px);line-height:1.25}
@@ -653,12 +706,6 @@ window.__ModuleLoader__.load({
  * 分栏的版面：左右两栏的每个分组都是同一张网格的直接子项（section 用 display:contents），
  * 组头落在同一条行轨上，组头的上线天然同高。窄屏只有一列，按文档顺序排。
  */
-.ib-root .ib-front{display:grid;grid-template-columns:minmax(0,1fr)}
-.ib-root .ib-band{display:contents}
-.ib-root .ib-bh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:6px 0;border-top:1px solid var(--ib-line2);font-size:12.5px;line-height:1.6;color:var(--ib-fg2)}
-.ib-root .ib-bh h2{flex:none;margin:0;font-size:12.5px;line-height:1.6;font-weight:650;letter-spacing:.04em;color:var(--ib-fg)}
-.ib-root .ib-bh span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ib-root .ib-bb{min-width:0;padding:6px 0 28px}
 /* 首选：与阅读栏题头同一个组件，题目换成刊头字体 */
 .ib-root .ib-ihead[data-home="true"] .ib-ititle{margin-top:6px;font-family:var(--ib-serif);font-size:clamp(21px,2.4cqi,26px);line-height:1.42;font-weight:700}
 .ib-root .ib-ihead[data-home="true"] .ib-thesis{font-size:16px}
@@ -667,7 +714,7 @@ window.__ModuleLoader__.load({
 .ib-root .ib-go{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ib-fg);border-radius:7px;padding:4px 14px;background:var(--ib-fg);color:var(--ib-bg);font-size:13px;line-height:1.6;font-weight:600;white-space:nowrap}
 .ib-root .ib-go:hover{opacity:.86}
 
-/* 材料等级的图例（口径页用） */
+/* 材料等级的图例（标签旁的说明浮层用） */
 .ib-root .ib-cell{display:inline-flex;align-items:center;justify-content:center;width:30px;height:24px;border:1.5px solid var(--ib-fg);border-radius:3px;font-size:12px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
 .ib-root .ib-cell[data-level="full"]{background:var(--ib-fg);color:var(--ib-bg)}
 .ib-root .ib-cell[data-level="summary"]{border-width:1px;border-color:var(--ib-fg2);color:var(--ib-fg2);font-weight:400}
@@ -680,19 +727,6 @@ window.__ModuleLoader__.load({
 
 .ib-root .ib-homefoot{display:flex;justify-content:space-between;gap:2px 18px;flex-wrap:wrap;padding-top:11px;border-top:1px solid var(--ib-line2);font-size:12.5px;line-height:1.7;color:var(--ib-fg2);overflow-wrap:anywhere}
 
-/* 口径页 */
-.ib-root .ib-lede{margin:0;padding:16px 0 18px;max-width:42em;font-size:15px;line-height:1.85}
-.ib-root .ib-prose{max-width:41em;padding-top:8px;font-size:14.5px;line-height:1.85;overflow-wrap:anywhere}
-.ib-root .ib-prose p{margin:0}
-.ib-root .ib-prose p + p{margin-top:10px}
-.ib-root .ib-prose p + dl{margin-top:12px}
-.ib-root .ib-prose ul{margin:0;padding:0;list-style:none}
-.ib-root .ib-prose li{position:relative;padding-left:15px}
-.ib-root .ib-prose li::before{content:"";position:absolute;left:2px;top:.82em;width:4px;height:4px;border-radius:50%;background:var(--ib-fg2)}
-.ib-root .ib-prose li + li{margin-top:9px}
-.ib-root .ib-prose .ib-legend{gap:9px 14px;font-size:14.5px;line-height:1.75}
-.ib-root .ib-prose .ib-legend dt{font-size:13px;font-weight:600;white-space:nowrap}
-.ib-root .ib-prose .ib-levels{max-width:24em;font-size:14.5px}
 .ib-root .ib-zero{max-width:38em;padding:20px 10px 20px 14px}
 
 @media (prefers-reduced-motion:reduce){
@@ -726,7 +760,7 @@ window.__ModuleLoader__.load({
   .ib-root .ib-ledger dt{padding:14px 18px 12px 0;line-height:1.85}
   .ib-root .ib-ledger dd{padding:11px 0 12px;border-top:1px solid var(--ib-line)}
 }
-/* 首页的概览卡片、列表与右栏；口径页的分栏 */
+/* 首页的概览卡片、列表与右栏 */
 @container ib (min-width:600px){
   .ib-root .ib-item{grid-template-columns:148px minmax(0,1fr)}
   .ib-root .ib-item-role{display:block;margin:1px 0 0}
@@ -771,14 +805,6 @@ window.__ModuleLoader__.load({
 @container ib (min-width:900px){
   .ib-root .ib-lead2{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
   .ib-root .ib-lead2[data-solo="true"]{grid-template-columns:minmax(0,1fr)}
-  .ib-root .ib-front{grid-template-columns:minmax(0,1.62fr) minmax(300px,1fr);grid-template-rows:repeat(3,40px auto)}
-  .ib-root .ib-band[data-col="a"] > *{grid-column:1}
-  .ib-root .ib-band[data-col="b"] > *{grid-column:2}
-  .ib-root .ib-band > .ib-bh{grid-row:var(--r);min-height:0}
-  .ib-root .ib-band > .ib-bb{grid-row:calc(var(--r) + 1) / span var(--s)}
-  .ib-root .ib-band[data-col="a"] > .ib-bb{padding-right:32px}
-  .ib-root .ib-band[data-col="b"] > .ib-bh{padding-left:28px}
-  .ib-root .ib-band[data-col="b"] > .ib-bb{padding-left:28px;border-left:1px solid var(--ib-line)}
 }
 @container ib (min-width:1080px){
   .ib-root .ib-cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)}
@@ -790,7 +816,6 @@ window.__ModuleLoader__.load({
 }
 @container ib (max-width:899px){
   .ib-root .ib-mast .ib-topl{row-gap:2px}
-  .ib-root .ib-bb{padding-bottom:22px}
   .ib-root .ib-card{padding-inline:18px}
 }
 @container ib (max-width:599px){
@@ -925,6 +950,116 @@ window.__ModuleLoader__.load({
 .ib-root .ib-lead-title{display:block;margin-top:2px;font-size:14px;font-weight:600}
 .ib-root .ib-leadlist p{margin:2px 0 0;font-size:13px;line-height:1.7;color:var(--ib-fg2)}
 .ib-root .ib-lead-fol{font-size:12.5px}
+
+/*
+ * 标签和标题旁的「?」与它的说明浮层。浮层挂在 .ib-root 下、绝对定位，位置由脚本夹在看板宽度之内，
+ * 不被列表栏、阅读栏的滚动区裁掉；只悬停时不接指针，钉住后可以滚动、选字。
+ */
+.ib-root .ib-help{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;margin-left:6px;padding:0;border:1px solid var(--ib-line2);border-radius:50%;font-size:10.5px;line-height:1;font-weight:650;letter-spacing:0;color:var(--ib-fg2);vertical-align:.12em;cursor:help}
+.ib-root .ib-help:hover,.ib-root .ib-help[aria-expanded="true"]{border-color:var(--ib-fg);color:var(--ib-fg)}
+.ib-root .ib-sec-h .ib-help{margin-left:-4px}
+.ib-root .ib-help-pop{position:absolute;z-index:8;display:grid;gap:7px;box-sizing:border-box;max-height:min(62vh,460px);overflow-y:auto;border:1px solid var(--ib-line2);border-radius:10px;padding:11px 14px 12px;background:var(--ib-layer2);color:var(--ib-fg2);font-size:12.5px;line-height:1.7;pointer-events:none;box-shadow:0 0 0 1px var(--ib-bg);scrollbar-width:thin;overflow-wrap:anywhere}
+.ib-root .ib-help-pop[data-pinned="true"]{pointer-events:auto}
+.ib-root .ib-help-pop > b{font-size:13.5px;line-height:1.5;font-weight:650;color:var(--ib-fg)}
+.ib-root .ib-help-pop p{margin:0}
+.ib-root .ib-help-pop h5{margin:3px 0 0;font-size:12.5px;line-height:1.6;font-weight:650;color:var(--ib-fg)}
+.ib-root .ib-help-pop .ib-legend{gap:5px 10px;font-size:12.5px;line-height:1.65}
+.ib-root .ib-help-pop .ib-legend dt{font-weight:600;color:var(--ib-fg);white-space:nowrap}
+.ib-root .ib-help-pop .ib-levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;margin:0;font-size:12.5px;color:var(--ib-fg)}
+.ib-root .ib-help-foot{font-size:12px}
+
+/* 每期末尾的「检索方法与排除项」：与具身智能线索同一种折叠框；标签与正文同一行轨，两边的行线同高 */
+.ib-root .ib-mfold{margin-top:6px}
+.ib-root .ib-mfold summary{font-variant-numeric:tabular-nums}
+.ib-root .ib-mf{display:grid;grid-template-columns:5.6em minmax(0,1fr);column-gap:12px;margin:8px 0 2px;font-size:13px;line-height:1.7}
+.ib-root .ib-mf dt,.ib-root .ib-mf dd{margin:0;padding:6px 0;border-top:1px solid var(--ib-line)}
+.ib-root .ib-mf dt{font-weight:600;color:var(--ib-fg)}
+.ib-root .ib-mf dd{min-width:0;color:var(--ib-fg2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ib-root .ib-mf-list{margin:0;padding:0;list-style:none}
+.ib-root .ib-mf-list li + li{margin-top:4px}
+.ib-root .ib-mf-list b{font-weight:600;color:var(--ib-fg)}
+
+/*
+ * 公司追踪页：公司切换 → AI 总结卡片 → 两栏时间线 → 对不上的地方。
+ * 两栏在同一张网格里，每栏占两条行轨（栏头、栏体）并用 subgrid 共用，栏头下线与栏底同高；
+ * 时间线本身不逐行对应。窄时一栏，栏头仍在栏体上面。
+ */
+.ib-root .ib-co-pick{width:max-content;max-width:100%;margin-bottom:16px}
+.ib-root .ib-co-pick .ib-chip{padding:4px 14px;font-size:13.5px}
+.ib-root .ib-co-sum{padding:16px 22px 8px}
+.ib-root .ib-co-sumh{display:flex;align-items:baseline;justify-content:space-between;gap:2px 16px;flex-wrap:wrap;padding-bottom:6px;font-size:12.5px;line-height:1.6;color:var(--ib-fg2);font-variant-numeric:tabular-nums}
+.ib-root .ib-co-sum .ib-sum-flag{margin:4px 0 8px}
+.ib-root .ib-co-sum .ib-sum-dl dd{font-size:14.5px}
+.ib-root .ib-co-stance{font-size:15.5px;line-height:1.8;font-weight:600}
+.ib-root .ib-co-cols{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,auto);column-gap:16px;margin-top:16px}
+.ib-root .ib-co-col{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0;min-width:0;border:1px solid var(--ib-line2);border-radius:14px;padding:14px 18px 0}
+.ib-root .ib-co-col + .ib-co-col{margin-top:16px}
+.ib-root .ib-co-colh{display:grid;align-content:start;gap:6px;padding-bottom:12px}
+.ib-root .ib-co-colt{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ib-root .ib-co-colt span{font-size:12.5px;color:var(--ib-fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ib-root .ib-co-colh > p{margin:0;font-size:13px;line-height:1.6;color:var(--ib-fg2)}
+.ib-root .ib-co-seg{width:max-content;max-width:100%;height:32px}
+.ib-root .ib-co-seg .ib-chip{font-size:12.5px}
+.ib-root .ib-co-colb{min-width:0;border-top:1px solid var(--ib-line);padding-bottom:12px}
+.ib-root .ib-co-list{margin:0;padding:0;list-style:none}
+.ib-root .ib-co-list li + li{border-top:1px solid var(--ib-line)}
+.ib-root .ib-co-item{display:grid;grid-template-columns:5.4em minmax(0,1fr);column-gap:14px;width:100%;padding:11px 0 12px;text-align:left;color:inherit;text-decoration:none}
+/* 左边的日期格：日期、标签、主题竖排，整栏同宽，右边的人名、标题和说法左边齐 */
+.ib-root .ib-co-when{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;font-size:12.5px;line-height:1.6;color:var(--ib-fg2);font-variant-numeric:tabular-nums}
+.ib-root .ib-co-d{font-weight:600;color:var(--ib-fg);white-space:nowrap}
+.ib-root .ib-co-topic{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.ib-root .ib-co-main{display:grid;align-content:start;gap:2px;min-width:0}
+.ib-root .ib-co-essay{border:1px solid var(--ib-fg);border-radius:3px;padding:0 6px;font-size:11.5px;line-height:1.6;font-weight:600;letter-spacing:.04em;color:var(--ib-fg)}
+.ib-root .ib-co-lean{border:1px solid var(--ib-line2);border-radius:3px;padding:0 6px;font-size:11.5px;line-height:1.6;color:var(--ib-fg)}
+.ib-root .ib-co-lean[data-lean="bull"]{border-color:var(--ib-fg)}
+.ib-root .ib-co-lean[data-lean="bear"]{border-color:var(--ib-err);color:var(--ib-err)}
+.ib-root .ib-co-who{font-size:13px;line-height:1.6;color:var(--ib-fg2)}
+.ib-root .ib-co-who b{margin-right:8px;font-size:14px;font-weight:650;color:var(--ib-fg)}
+.ib-root .ib-co-who + .ib-co-title{margin-top:1px}
+.ib-root .ib-co-title{font-family:var(--ib-serif);font-size:15px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.ib-root .ib-co-out{font-weight:400;color:var(--ib-fg2)}
+/* 按年分组：组头写年份，下面一条细线接第一条；第一组紧贴栏头线 */
+.ib-root .ib-co-list li.ib-co-year{padding:16px 0 5px;border-top:0;font-family:var(--ib-serif);font-size:14px;line-height:1.5;font-weight:600;letter-spacing:.02em;color:var(--ib-fg2);font-variant-numeric:tabular-nums}
+.ib-root .ib-co-list li.ib-co-year:first-child{padding-top:10px}
+/* 从「对不上的地方」定位过来的那一条：底色闪一下 */
+.ib-root .ib-co-list li[data-flash="true"]{background:color-mix(in srgb,var(--ib-fg) 8%,transparent);transition:background .3s}
+.ib-root .ib-co-claim{font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.ib-root li[data-kind="essay"] .ib-co-claim{color:var(--ib-fg2)}
+.ib-root button.ib-co-item:hover .ib-co-who b,.ib-root a.ib-co-item:hover .ib-co-who b,.ib-root .ib-co-item:focus-visible .ib-co-who b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.ib-root a.ib-co-item:hover .ib-co-title{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.ib-root .ib-co-empty{margin:0;padding:12px 0;font-size:13.5px;line-height:1.7;color:var(--ib-fg2)}
+.ib-root .ib-co-more{margin-top:4px}
+.ib-root .ib-co-ten{margin-top:clamp(22px,2.6cqi,32px)}
+.ib-root .ib-co-tens{margin:0;padding:0;list-style:none}
+.ib-root .ib-co-tens > li{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:10px 0 11px;border-top:1px solid var(--ib-line)}
+.ib-root .ib-co-tens p{margin:0;font-size:14.5px;line-height:1.8;overflow-wrap:anywhere}
+.ib-root .ib-co-tag{display:inline-block;border:1px solid var(--ib-err);border-radius:3px;padding:0 6px;font-size:11.5px;line-height:1.6;color:var(--ib-err);white-space:nowrap}
+.ib-root .ib-co-tag[data-kind="shift"]{border-style:dashed;border-color:var(--ib-fg);color:var(--ib-fg)}
+.ib-root .ib-co-tens .ib-co-refs{display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap;margin-top:2px;font-size:12.5px;line-height:1.6;color:var(--ib-fg2)}
+.ib-root .ib-co-refs i{font-style:normal}
+.ib-root button.ib-co-ref{color:var(--ib-fg2);text-decoration:underline;text-decoration-color:var(--ib-line2);text-underline-offset:3px}
+.ib-root button.ib-co-ref:hover{color:var(--ib-fg)}
+/* 首页的公司索引：四格共用三条行轨（公司名、条数、最近一条），并排时各行同高 */
+.ib-root .ib-coidx{margin-top:clamp(26px,3.2cqi,40px)}
+.ib-root .ib-coil{display:grid;grid-template-columns:minmax(0,1fr);column-gap:24px}
+.ib-root .ib-coi{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:2px;min-width:0;padding:10px 0 12px;border-top:1px solid var(--ib-line);text-align:left}
+.ib-root .ib-coi b{font-size:15px;line-height:1.6;font-weight:650}
+.ib-root .ib-coi > span{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-size:12.5px;line-height:1.6;color:var(--ib-fg2);font-variant-numeric:tabular-nums}
+.ib-root .ib-coi .ib-coi-last{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.65}
+.ib-root .ib-coi:hover b,.ib-root .ib-coi:focus-visible b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+@container ib (min-width:520px){
+  .ib-root .ib-coil{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container ib (min-width:760px){
+  .ib-root .ib-co-cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto}
+  .ib-root .ib-co-col + .ib-co-col{margin-top:0}
+}
+@container ib (min-width:1000px){
+  .ib-root .ib-coil{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ib-root .ib-co-sum .ib-sum-dl{grid-template-columns:7.5em minmax(0,1fr)}
+  .ib-root .ib-co-sum .ib-sum-dl dt{padding:10px 16px 11px 0;line-height:calc(14.5px * 1.8)}
+  .ib-root .ib-co-sum .ib-sum-dl dd{padding:10px 0 11px;border-top:1px solid var(--ib-line)}
+}
 `;
 
     /**
@@ -1125,8 +1260,9 @@ window.__ModuleLoader__.load({
      * 这个页面只读：数据来自工作区的 briefing/data/*.brief.json，
      * 数据是外部生成的成稿文件；这里不做编辑，只读呈现。
      *
-     * 四种页面：首页（刊头 + 最新一期的版面）、简报（列表栏 + 阅读栏）、议题交锋（各方立场并排的议题卡片）、
-     * 口径（标注定义 + 当期方法与排除项）。
+     * 四种页面：首页（刊头 + 最新一期的版面）、简报（列表栏 + 阅读栏，每期末尾一块折叠的检索方法与排除项）、
+     * 议题交锋（各方立场并排的议题卡片）、公司追踪（四家公司自己怎么说、别人怎么说它）。
+     * 标注的定义（观点类型、各区块、视角六档、材料等级）写在标签和标题旁的说明里，悬停或点开看。
      * 简报页：列表栏按日期分组、跨日滚动，阅读栏读选中的一条，默认选中最新一期的首选。
      * 阅读栏的顺序：题头与原始链接 → 摘要总览（推荐理由、片段、与研究的关系、获取状态）
      * → 论证链 → 观点（论证默认展开）→ 研判。切到主题后列表栏按主题过滤，阅读栏不变。
@@ -1165,11 +1301,37 @@ window.__ModuleLoader__.load({
         /** 论证默认展开；「收起全部论证」是阅读方式的选择，切换条目后保持。 */
         const [deepArgs, setDeepArgs] = React.useState(true);
         const [datesOpen, setDatesOpen] = React.useState(false);
-        /** 当前页面：home 首页，brief 简报（当日或主题），debate 议题交锋，method 口径。每次打开都从首页落地。 */
+        /** 当前页面：home 首页，brief 简报（当日或主题），debate 议题交锋，company 公司追踪。每次打开都从首页落地。 */
         const [view, setView] = React.useState('home');
         const rootRef = React.useRef(null);
         const homeRef = React.useRef(null);
-        const methodRef = React.useRef(null);
+        /** 公司追踪页：选中的公司（null 取第一家）、每栏是否展开全部、「它自己说」一栏只看长文还是只看访谈与发文。 */
+        const [coId, setCoId] = React.useState(null);
+        const [coAll, setCoAll] = React.useState({});
+        const [coKind, setCoKind] = React.useState('all');
+        /** 「对不上的地方」里点出处要定位的那一条（date|item-or-url），定位后短暂高亮。 */
+        const [coFlash, setCoFlash] = React.useState(null);
+        const coRef = React.useRef(null);
+        const coKey = React.useRef(null);
+        const coScroll = React.useRef(0);
+        /** 标签旁的说明浮层：{ id, left, top, width, pinned }。悬停或聚焦时打开，点按钮钉住（触屏用），null 表示关着。 */
+        const [help, setHelp] = React.useState(null);
+        /** 简报页每期末尾的「检索方法与排除项」：展开了哪几期。默认全部折叠。 */
+        const [folds, setFolds] = React.useState({});
+        /** 从首页点「检索方法与排除项」进来时，列表要滚到的那一期的折叠块。 */
+        const foldTarget = React.useRef(null);
+        /* 定位出处：切到那家公司、展开两栏之后，把那一条滚到视野中间并把焦点给它；高亮两秒后撤掉。 */
+        React.useEffect(() => {
+          if (coFlash === null) return undefined;
+          const page = coRef.current;
+          const target = page ? [...page.querySelectorAll('[data-co-key]')].find((one) => one.getAttribute('data-co-key') === coFlash) : null;
+          if (target) {
+            page.scrollTop += target.getBoundingClientRect().top - page.getBoundingClientRect().top - page.clientHeight / 3;
+            target.querySelector('a,button')?.focus({ preventScroll: true });
+          }
+          const timer = setTimeout(() => setCoFlash(null), 2000);
+          return () => clearTimeout(timer);
+        }, [coFlash, coId]);
         /** 换页之后焦点与滚动怎么落：jump 落到论证链，top 落到阅读栏顶，nav 只换页。null 表示没有换页。 */
         const entered = React.useRef(null);
         /** 从首页的哪个入口离开的；回到首页时焦点还给它，滚动位置也还原。 */
@@ -1237,13 +1399,15 @@ window.__ModuleLoader__.load({
         const topics = data?.topics ?? {};
         const totalItems = days.reduce((sum, day) => sum + (day.items?.length ?? 0), 0);
         const dayIndex = days.findIndex((entry) => entry.date === activeDate);
-        const day = dayIndex >= 0 ? days[dayIndex] : null;
         const busy = phase === 'loading' || phase === 'refreshing';
         /** 议题交锋的议题：debates.json 里结构完整的那些。缺文件或一个都没有时是空数组，导航上的入口不可用。 */
         const debateList = (Array.isArray(data?.debates?.debates) ? data.debates.debates : [])
           .filter((one) => one && typeof one.title === 'string' && Array.isArray(one.sides) && one.sides.length > 0);
-        /** 没有数据时简报页无从显示，没有议题时议题交锋页无从显示，一律落回首页；口径页的定义部分不依赖数据。 */
-        const shown = (view === 'brief' && days.length === 0) || (view === 'debate' && debateList.length === 0) ? 'home' : view;
+        /** 公司追踪的公司：companies.json 里有 id 的那些，宿主已按 Anthropic、OpenAI、Google DeepMind、英伟达排好。缺文件时是空数组，导航上不出现入口。 */
+        const companyList = (Array.isArray(data?.companies?.companies) ? data.companies.companies : [])
+          .filter((one) => one && typeof one.id === 'string');
+        /** 没有数据的页面无从显示，落回首页；口径页已撤掉，旧的 method 也落回首页。规则见 boardView。 */
+        const shown = boardView(view, { days: days.length, debates: debateList.length, companies: companyList.length });
 
         /** 每个主题跨日的条目数，写在筛选按钮上，点之前就知道有没有内容。 */
         const topicCount = (slug) => days.reduce(
@@ -1279,7 +1443,7 @@ window.__ModuleLoader__.load({
         React.useEffect(() => {
           if (readRef.current) readRef.current.scrollTop = 0;
         }, [curKey]);
-        /* 跨日阅读时当前日期跟着选中条目走：日期导航、组头标记与口径页都指向正在读的那一期。 */
+        /* 跨日阅读时当前日期跟着选中条目走：日期导航与组头标记都指向正在读的那一期。 */
         React.useEffect(() => {
           if (cur && cur.date !== activeDate) setActiveDate(cur.date);
         }, [curKey]);
@@ -1292,6 +1456,19 @@ window.__ModuleLoader__.load({
         React.useEffect(() => {
           const list = listRef.current;
           if (!list) return;
+          /* 从首页点「检索方法与排除项」进来：先于组头滚动，直接对准那一期展开的折叠块。 */
+          if (foldTarget.current !== null) {
+            const fold = [...list.querySelectorAll('[data-mfold]')].find((one) => one.getAttribute('data-mfold') === foldTarget.current);
+            foldTarget.current = null;
+            if (fold) {
+              scrollDate.current = null;
+              /* 组头是吸顶的，让出它的高度，折叠块的标题行不被盖住。 */
+              const head = fold.closest('.ib-group')?.querySelector('.ib-gdate')?.offsetHeight ?? 0;
+              list.scrollTop += fold.getBoundingClientRect().top - list.getBoundingClientRect().top - head - 8;
+              fold.querySelector('summary')?.focus({ preventScroll: true });
+              return;
+            }
+          }
           if (scrollDate.current !== null) {
             const target = list.querySelector(`[data-gdate="${scrollDate.current}"]`);
             scrollDate.current = null;
@@ -1301,7 +1478,7 @@ window.__ModuleLoader__.load({
             }
           }
           list.querySelector('.ib-row[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
-        }, [shown, topic, activeDate, curKey]);
+        }, [shown, topic, activeDate, curKey, folds]);
         /* 窄屏进入阅读栏时，焦点落在「返回列表」上；宽屏这个按钮不显示，不动焦点。 */
         React.useEffect(() => {
           if (pane === 'read' && backRef.current && backRef.current.offsetParent !== null) backRef.current.focus();
@@ -1325,14 +1502,16 @@ window.__ModuleLoader__.load({
         };
         const backVisible = () => Boolean(backRef.current && backRef.current.offsetParent !== null);
 
-        /** 换页。离开首页或议题交锋页时记下滚动位置和出发的入口，回来时还原。 */
+        /** 换页。离开首页、议题交锋页或公司追踪页时记下滚动位置和出发的入口，回来时还原。 */
         const go = (next, from) => {
           if (next === shown) return;
           if (shown === 'home') { homeScroll.current = homeRef.current?.scrollTop ?? 0; homeKey.current = from ?? null; }
           if (shown === 'debate') { debScroll.current = debRef.current?.scrollTop ?? 0; debKey.current = from ?? null; }
-          if (next === 'brief') briefFrom.current = shown === 'debate' ? 'debate' : 'home';
+          if (shown === 'company') { coScroll.current = coRef.current?.scrollTop ?? 0; coKey.current = from ?? null; }
+          if (next === 'brief') briefFrom.current = shown === 'debate' || shown === 'company' ? shown : 'home';
           entered.current = 'nav';
           setDatesOpen(false);
+          setHelp(null);
           setView(next);
         };
         const pickTopic = (slug) => {
@@ -1352,6 +1531,18 @@ window.__ModuleLoader__.load({
         const openDebate = (id, from) => {
           debTarget.current = id ?? null; debScroll.current = 0; debKey.current = null;
           go('debate', from);
+        };
+        /** 从首页的公司索引进公司追踪页：给了 id 就切到那家公司，从页首看起。 */
+        const openCompany = (id, from) => {
+          if (id) { setCoId(id); setCoAll({}); setCoKind('all'); }
+          coScroll.current = 0; coKey.current = null;
+          go('company', from);
+        };
+        /** 从首页打开某一期的「检索方法与排除项」：进简报页那一期，展开折叠块并滚到它。 */
+        const openFold = (date, from) => {
+          openDay(date, from);
+          setFolds((current) => ({ ...current, [date]: true }));
+          foldTarget.current = date;
         };
         /** 按 data-hk 找回出发的入口。键里可能有引号或空格，不拼选择器，逐个比对属性值。 */
         const findKey = (root, key) => (key === null || key === undefined ? null
@@ -1384,7 +1575,13 @@ window.__ModuleLoader__.load({
             (findKey(page, debKey.current) ?? page).focus({ preventScroll: true });
             return;
           }
-          if (shown === 'method') { methodRef.current?.focus({ preventScroll: true }); return; }
+          if (shown === 'company') {
+            const page = coRef.current;
+            if (!page) return;
+            page.scrollTop = coScroll.current;
+            (findKey(page, coKey.current) ?? page).focus({ preventScroll: true });
+            return;
+          }
           const read = readRef.current;
           if (mode === 'jump' && read) {
             const section = read.querySelector('.ib-chain,.ib-pts,.ib-logic,.ib-views');
@@ -1403,6 +1600,7 @@ window.__ModuleLoader__.load({
           const target = event.target;
           if (target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
           if (event.key === 'Escape') {
+            if (help) { event.preventDefault(); setHelp(null); return; }
             if (shown === 'home') return;
             event.preventDefault();
             if (datesOpen) setDatesOpen(false);
@@ -1435,10 +1633,132 @@ window.__ModuleLoader__.load({
           }, meta ? t(`board.kind.${meta.id}`) : name);
         };
 
-        /** 材料等级的文字标签；没写或写了未登记的值时返回 null。 */
+        /** 材料等级的文字标签；没写或写了未登记的值时返回 null。悬停看等级规则。 */
         const renderLevel = (item) => (BOARD_LEVEL.includes(item.access_level)
-          ? h('span', { key: 'level', className: 'ib-level', 'data-level': item.access_level }, t(`board.level.${item.access_level}`))
+          ? h('span', { key: 'level', className: 'ib-level', 'data-level': item.access_level, title: t('board.levelRule') }, t(`board.level.${item.access_level}`))
           : null);
+
+        /**
+         * 标签和标题旁的说明：原先口径页里的几套定义。文字都取现有词条。
+         * 返回 [标题, 正文]；正文是一组段落与「名称｜说明」两列表。
+         */
+        const helpContent = (id) => {
+          const legend = (rows) => h('dl', { className: 'ib-legend' }, rows.map(([key, name, desc]) => [
+            h('dt', { key: `${key}-t` }, name),
+            h('dd', { key: `${key}-d` }, desc),
+          ]));
+          const kinds = () => [
+            h('p', { key: 'kr' }, t('board.kindRule')),
+            h('div', { key: 'kl' }, legend(Object.entries(BOARD_KIND).map(([name, meta]) => [meta.id, kindTag(name), t(`board.kindDesc.${meta.id}`)]))),
+          ];
+          const block = (key) => h('p', { key }, t(`board.blockDesc.${key}`));
+          switch (id) {
+            case 'views':
+              return [t('board.views'), [block('views'), h('h5', { key: 'kh' }, t('board.legend')), ...kinds()]];
+            case 'points':
+              return [t('board.legend'), [
+                ...kinds(),
+                h('h5', { key: 'ah' }, t('board.argsTitle')),
+                h('div', { key: 'al' }, legend([...BOARD_ARGS, ['chain_limit', 'board.chainLimit']].map(([field, label]) => [field, t(label), t(`board.argDesc.${field}`)]))),
+              ]];
+            case 'chain':
+              return [t('board.argsTitle'), [legend([...BOARD_ARGS, ['chain_limit', 'board.chainLimit']].map(([field, label]) => [field, t(label), t(`board.argDesc.${field}`)]))]];
+            case 'summary':
+            case 'logic':
+            case 'risks':
+              return [t(`board.${id}`), [block(id)]];
+            case 'prospects':
+              return [t('board.prospects'), [block('prospects'), block('infer')]];
+            case 'voices':
+              return [t('board.voicesTitle'), [
+                h('p', { key: 'vr' }, t('board.voiceRule')),
+                h('div', { key: 'vl' }, legend(BOARD_SIGNALS.voice.map((value) => [value, t(`board.sig.voice.${value}`), t(`board.sigDesc.voice.${value}`)]))),
+              ]];
+            case 'levels': {
+              const all = days.flatMap((entry) => entry.items ?? []);
+              return [t('board.levels'), [
+                h('p', { key: 'lr' }, t('board.levelRule')),
+                h('dl', { key: 'll', className: 'ib-levels' }, BOARD_LEVEL.map((level) => h('div', { key: level },
+                  h('dt', null, h('span', { className: 'ib-cell ib-sw', 'data-level': level, 'aria-hidden': 'true' }), t(`board.level.${level}`)),
+                  all.length > 0 ? h('dd', null, tf('board.countItems', { n: all.filter((item) => item.access_level === level).length })) : null))),
+                all.length > 0 ? h('p', { key: 'ls', className: 'ib-help-foot' }, tf('board.levelsScope', { d: days.length, n: all.length })) : null,
+              ]];
+            }
+            default:
+              return [id, []];
+          }
+        };
+
+        /** 打开一条说明：浮层放在 .ib-root 里（它是容器，也是绝对定位的参照），左右夹在看板宽度之内，不被滚动区裁掉。 */
+        const showHelp = (event, id, pinned) => {
+          const root = rootRef.current;
+          if (!root) return;
+          const outer = root.getBoundingClientRect();
+          const inner = event.currentTarget.getBoundingClientRect();
+          const width = Math.min(360, outer.width - 24);
+          const below = inner.bottom - outer.top + 8;
+          const room = outer.bottom - inner.bottom;
+          setHelp({
+            id, pinned, width,
+            left: Math.max(12, Math.min(outer.width - width - 12, inner.left - outer.left - 10)),
+            /* 下方不到 260 像素时放到按钮上方。 */
+            top: room < 260 && inner.top - outer.top > room ? null : below,
+            bottom: room < 260 && inner.top - outer.top > room ? outer.bottom - inner.top + 8 : null,
+          });
+        };
+
+        /**
+         * 标签或标题旁的「?」：悬停、聚焦时显示说明，点一下钉住（触屏只能点），再点或按 Esc 关上。
+         * @param {string} id - 说明的编号，见 helpContent。
+         * @returns {object} the button element.
+         */
+        const renderHelp = (id) => h('button', {
+          key: `help-${id}`, type: 'button', className: 'ib-help',
+          'aria-label': `${t('board.help')}：${helpContent(id)[0]}`,
+          'aria-expanded': help?.id === id ? 'true' : 'false',
+          'aria-controls': help?.id === id ? 'ib-help-pop' : undefined,
+          'data-help': id,
+          onClick: (event) => {
+            event.stopPropagation();
+            if (help?.id === id && help.pinned) setHelp(null);
+            else showHelp(event, id, true);
+          },
+          onMouseEnter: (event) => { if (!help?.pinned) showHelp(event, id, false); },
+          onMouseLeave: () => setHelp((current) => (current && !current.pinned ? null : current)),
+          onFocus: (event) => { if (!help?.pinned) showHelp(event, id, false); },
+          onBlur: () => setHelp((current) => (current && !current.pinned ? null : current)),
+        }, '?');
+
+        /** 说明浮层本身。钉住时点浮层外面关上。 */
+        const renderHelpPop = () => {
+          if (!help) return null;
+          const [title, body] = helpContent(help.id);
+          return h('div', {
+            id: 'ib-help-pop', role: 'tooltip', className: 'ib-help-pop', 'data-pinned': help.pinned ? 'true' : undefined,
+            style: {
+              left: `${help.left}px`, width: `${help.width}px`,
+              top: help.top === null ? undefined : `${help.top}px`,
+              bottom: help.bottom === null ? undefined : `${help.bottom}px`,
+            },
+          }, h('b', null, title), body);
+        };
+        /* 钉住的说明：点外面、滚动或改变窗口大小时关上。 */
+        React.useEffect(() => {
+          if (!help?.pinned) return undefined;
+          const close = (event) => {
+            if (event.type === 'pointerdown' && (event.target.closest?.('.ib-help-pop') || event.target.closest?.('.ib-help'))) return;
+            setHelp(null);
+          };
+          document.addEventListener('pointerdown', close, true);
+          window.addEventListener('resize', close);
+          rootRef.current?.addEventListener('scroll', close, true);
+          const root = rootRef.current;
+          return () => {
+            document.removeEventListener('pointerdown', close, true);
+            window.removeEventListener('resize', close);
+            root?.removeEventListener('scroll', close, true);
+          };
+        }, [help?.pinned, help?.id]);
 
         /** 各类型的条数：不展开也能看出这条的证据性质（例如五条全是转述）。 */
         const renderTally = (item) => {
@@ -1591,8 +1911,10 @@ window.__ModuleLoader__.load({
               : null,
           ].filter(Boolean).filter(([id]) => !brief || id === 'why' || id === 'segments' || id === 'summary');
           if (cells.length === 0) return null;
+          /* 摘要与获取状态两格的标签旁有说明：摘要的写法、材料等级的规则。 */
+          const helpOf = { summary: 'summary', access: 'levels' };
           return h('dl', { className: 'ib-ledger ib-summary' }, cells.map(([id, label, content]) => [
-            h('dt', { key: `${id}-t` }, label),
+            h('dt', { key: `${id}-t` }, label, helpOf[id] ? renderHelp(helpOf[id]) : null),
             h('dd', { key: `${id}-d` }, content),
           ]));
         };
@@ -1603,7 +1925,7 @@ window.__ModuleLoader__.load({
           return h(
             'section',
             { className: 'ib-sec ib-chain' },
-            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.chain'))),
+            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.chain')), renderHelp('chain')),
             boardBlank(item.chain) ? null : h('p', { className: 'ib-chain-p' }, item.chain),
             boardBlank(item.chain_limit)
               ? null
@@ -1627,6 +1949,7 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'ib-sec-h' },
               h('h3', null, t('board.points')),
+              renderHelp('points'),
               renderTally(item),
               hasArgs
                 ? h('button', {
@@ -1725,7 +2048,7 @@ window.__ModuleLoader__.load({
           return h(
             'section',
             { className: 'ib-sec ib-logic' },
-            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.logic')),
+            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.logic')), renderHelp('logic'),
               steps.length > 0 ? h('span', { className: 'ib-sec-note' }, tf('board.logicSteps', { n: steps.length })) : null),
             steps.length === 0 ? null : h('ol', { className: 'ib-lchain' }, steps.map((step, i) => {
               const weak = i === lg.weak;
@@ -1758,7 +2081,7 @@ window.__ModuleLoader__.load({
         const renderRowsTable = (rows, className = 'ib-ev') => (rows.length > 0
           ? h('dl', { className }, rows.map((row, ri) => [
               h('dt', { key: `${ri}-t` }, row.label),
-              h('dd', { key: `${ri}-d` }, row.text, row.infer ? h('span', { className: 'ib-infer' }, t('board.infer')) : null),
+              h('dd', { key: `${ri}-d` }, row.text, row.infer ? h('span', { className: 'ib-infer', title: t('board.blockDesc.infer') }, t('board.infer')) : null),
             ]))
           : null);
 
@@ -1779,6 +2102,7 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'ib-sec-h' },
               h('h3', null, t('board.views')),
+              renderHelp('views'),
               renderTally(item),
               hasEvidence
                 ? h('button', {
@@ -1821,18 +2145,18 @@ window.__ModuleLoader__.load({
           if (pros.length === 0) {
             return item.access_level === 'title'
               ? h('section', { className: 'ib-sec ib-prospects' },
-                  h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.prospects'))),
+                  h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.prospects')), renderHelp('prospects')),
                   h('p', { className: 'ib-muted' }, t('board.noProspects')))
               : null;
           }
           return h(
             'section',
             { className: 'ib-sec ib-prospects' },
-            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.prospects'))),
+            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.prospects')), renderHelp('prospects')),
             h('dl', { className: 'ib-pair' }, pros.map((p, i) => [
               h('dt', { key: `${i}-t` }, p.theme),
               h('dd', { key: `${i}-d` },
-                h('p', { className: 'ib-pj' }, p.judgment, p.infer ? h('span', { className: 'ib-infer' }, t('board.infer')) : null),
+                h('p', { className: 'ib-pj' }, p.judgment, p.infer ? h('span', { className: 'ib-infer', title: t('board.blockDesc.infer') }, t('board.infer')) : null),
                 renderRowsTable(p.details ?? [])),
             ])),
           );
@@ -1847,7 +2171,7 @@ window.__ModuleLoader__.load({
           return h(
             'section',
             { className: 'ib-sec ib-risks' },
-            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.risks'))),
+            h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.risks')), renderHelp('risks')),
             h('dl', { className: 'ib-pair' }, risks.map((r, i) => [
               h('dt', { key: `${i}-t` }, r.label),
               h('dd', { key: `${i}-d` },
@@ -1905,7 +2229,7 @@ window.__ModuleLoader__.load({
             { className: 'ib-sec ib-notes' },
             h('div', { className: 'ib-sec-h' }, h('h3', null, t('board.endRows'))),
             h('dl', { className: 'ib-ledger' }, rows.map(([id, label, content]) => [
-              h('dt', { key: `${id}-t` }, label),
+              h('dt', { key: `${id}-t` }, label, id === 'material' ? renderHelp('levels') : null),
               h('dd', { key: `${id}-d` }, content),
             ])),
           );
@@ -2019,16 +2343,21 @@ window.__ModuleLoader__.load({
               }, renderMark(), word));
         };
 
-        /** 全局导航：四种页面。主题与日期是「简报」页的两种取法，放在简报页的工具行和首页的模块里。 */
+        /**
+         * 全局导航：四种页面。主题与日期是「简报」页的两种取法，放在简报页的工具行和首页的模块里。
+         * 公司追踪紧挨议题交锋；没有 companies.json 时这个入口不出现。
+         */
         const renderNav = () => h(
           'nav',
           { className: 'ib-nav', 'aria-label': t('board.navLabel') },
-          [['home', 'board.navHome'], ['brief', 'board.navBrief'], ['debate', 'board.navDebate'], ['method', 'board.navMethod']].map(([id, label]) => h('button', {
-            key: id, type: 'button', className: 'ib-navbtn',
-            'aria-current': shown === id ? 'page' : undefined,
-            disabled: (id === 'brief' && days.length === 0) || (id === 'debate' && debateList.length === 0),
-            onClick: () => go(id),
-          }, t(label))),
+          [['home', 'board.navHome'], ['brief', 'board.navBrief'], ['debate', 'board.navDebate'], ['company', 'board.navCompany']]
+            .filter(([id]) => id !== 'company' || companyList.length > 0)
+            .map(([id, label]) => h('button', {
+              key: id, type: 'button', className: 'ib-navbtn',
+              'aria-current': shown === id ? 'page' : undefined,
+              disabled: (id === 'brief' && days.length === 0) || (id === 'debate' && debateList.length === 0),
+              onClick: () => go(id),
+            }, t(label))),
         );
 
         const renderActions = () => h(
@@ -2058,29 +2387,6 @@ window.__ModuleLoader__.load({
           renderTop(),
           h('p', { className: 'ib-claim' }, t('board.claim')),
         );
-
-        /**
-         * 左右两栏的分组。同一侧的分组依次占第 1、3、5 行（组头）和第 2、4、6 行（组体）；
-         * 一侧分组少时，最后一组的组体跨到底，两栏底边对齐。
-         * @param {Array<{id: string, title: string, aside?: string, kind?: string, body: any}>} left - 左栏分组。
-         * @param {Array<{id: string, title: string, aside?: string, kind?: string, body: any}>} right - 右栏分组。
-         * @returns {object} the grid element.
-         */
-        const renderBands = (left, right) => {
-          const total = Math.max(left.length, right.length, 1) * 2;
-          const place = (list, col) => list.map((band, index) => h(
-            'section',
-            {
-              key: band.id, className: 'ib-band', 'data-col': col, 'aria-labelledby': `ib-bh-${band.id}`,
-              style: { '--r': index * 2 + 1, '--s': index === list.length - 1 ? total - index * 2 - 1 : 1 },
-            },
-            h('div', { className: 'ib-bh' },
-              h('h2', { id: `ib-bh-${band.id}` }, band.title),
-              band.aside ? h('span', null, band.aside) : null),
-            h('div', { className: 'ib-bb', 'data-kind': band.kind }, band.body),
-          ));
-          return h('div', { className: 'ib-front' }, place(left, 'a'), place(right, 'b'));
-        };
 
         /** 「11月19日」这样的短日期；词条 board.md 决定月日的写法。 */
         const monthDay = (date) => {
@@ -2151,7 +2457,7 @@ window.__ModuleLoader__.load({
           return h(
             'section',
             { className: 'ib-card', key: field, 'aria-labelledby': `ib-card-${field}` },
-            h('h3', { className: 'ib-card-q', id: `ib-card-${field}` }, t(`board.sigQ.${field}`)),
+            h('h3', { className: 'ib-card-q', id: `ib-card-${field}` }, t(`board.sigQ.${field}`), field === 'voice' ? renderHelp('voices') : null),
             h('p', { className: 'ib-card-h' },
               h('b', null, settled ? tf('board.sigMain', { k: label(tops[0]) }) : tops.map(label).join(' / ')),
               h('span', null, [
@@ -2256,12 +2562,12 @@ window.__ModuleLoader__.load({
             /* 第二行：条目带视角标注时按「这是谁的观点」筛；台账还没有这个字段时退回材料等级。 */
             hasVoice
               ? h('div', { className: 'ib-frow' },
-                  h('span', { className: 'ib-flabel', id: 'ib-f-voice' }, t('board.filterVoice')),
+                  h('span', { className: 'ib-flabel' }, h('span', { id: 'ib-f-voice' }, t('board.filterVoice')), renderHelp('voices')),
                   h('div', { className: 'ib-fchips', role: 'group', 'aria-labelledby': 'ib-f-voice' },
                     chip('voice', 'all', t('board.filterAll')),
                     BOARD_SIGNALS.voice.map((value) => chip('voice', value, t(`board.sig.voice.${value}`), { title: t(`board.sigDesc.voice.${value}`) }))))
               : h('div', { className: 'ib-frow' },
-                  h('span', { className: 'ib-flabel', id: 'ib-f-level' }, t('board.filterLevel')),
+                  h('span', { className: 'ib-flabel' }, h('span', { id: 'ib-f-level' }, t('board.filterLevel')), renderHelp('levels')),
                   h('div', { className: 'ib-fchips', role: 'group', 'aria-labelledby': 'ib-f-level' },
                     chip('level', 'all', t('board.filterAll')),
                     BOARD_LEVEL.map((level) => chip('level', level, t(`board.level.${level}`))))),
@@ -2298,7 +2604,9 @@ window.__ModuleLoader__.load({
                 'span',
                 { className: 'ib-item-meta' },
                 lead ? h('span', { className: 'ib-badge' }, t('board.leadBadge')) : null,
-                boardSignal(item, 'voice') ? h('span', { className: 'ib-voice' }, t(`board.sig.voice.${boardSignal(item, 'voice').v}`)) : null,
+                boardSignal(item, 'voice')
+                  ? h('span', { className: 'ib-voice', title: t(`board.sigDesc.voice.${boardSignal(item, 'voice').v}`) }, t(`board.sig.voice.${boardSignal(item, 'voice').v}`))
+                  : null,
                 item.form ? h('span', null, item.form) : null,
                 renderLevel(item),
                 slugs.map((slug) => h('span', { key: slug, className: 'ib-rowtag', style: toneStyle(slug) },
@@ -2801,6 +3109,314 @@ window.__ModuleLoader__.load({
           );
         };
 
+        /* ---------- 公司追踪 ---------- */
+
+        /** 公司的显示名：四家固定的公司用词条（中文写英伟达），其余用文件里的 name。 */
+        const coName = (one) => (['anthropic', 'openai', 'google-deepmind', 'nvidia'].includes(one.id)
+          ? t(`board.coName.${one.id}`) : String(one.name ?? one.id));
+        /** 两栏的条目，按日期倒序；同一天保持文件里的先后。 */
+        const coSorted = (list) => list
+          .map((entry, index) => ({ entry, index }))
+          .sort((a, b) => (String(b.entry.date ?? '') > String(a.entry.date ?? '') ? 1 : String(b.entry.date ?? '') < String(a.entry.date ?? '') ? -1 : a.index - b.index))
+          .map(({ entry }) => entry);
+        /** 一家公司里最近的一条说法（自己说或别人说），首页索引用。 */
+        const coLatest = (one) => coSorted([...one.own, ...one.others])[0] ?? null;
+        /** 最新一期所在的年份；时间线上同年的日期不写年。 */
+        const coYearNow = days.length > 0 ? days[0].date.slice(0, 4) : String(new Date().getFullYear());
+        /**
+         * 时间线上的日期：与最新一期同年写「12月7日」，往年带上年份。
+         * date_precision 为 month 的条目只知道哪个月，只写到月（日期里的 01 是占位）。
+         * withYear 为 false 时不写年（时间线按年分组，组头已写了年份）。
+         */
+        const coDate = (date, precision, withYear = true) => {
+          const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date ?? ''));
+          if (!match) return String(date ?? '');
+          const vars = { y: match[1], m: Number(match[2]), d: Number(match[3]), mon: String(t('board.months')).split(',')[Number(match[2]) - 1] ?? match[2] };
+          const year = withYear && match[1] !== coYearNow;
+          if (precision === 'month') return tf(year ? 'board.ym' : 'board.mOnly', vars);
+          return year ? tf('board.ymd', vars) : monthDay(date);
+        };
+        /** 一条说法的定位键：date|item，没有 item 时 date|url。与签名、tensions.refs 用同一组字段。 */
+        const coKeyOf = (entry) => `${entry?.date ?? ''}|${boardBlank(entry?.item) ? (entry?.url ?? '') : entry.item}`;
+        /** 在四家公司的全部说法里找一条出处，先找当前这家，再找别家：OpenAI 的「对不上」可能引用 Anthropic 的长文。 */
+        const coFind = (ref, first) => {
+          const key = coKeyOf(ref);
+          for (const company of [first, ...companyList.filter((one) => one !== first)].filter(Boolean)) {
+            for (const side of ['own', 'others']) {
+              const entry = company[side].find((one) => coKeyOf(one) === key);
+              if (entry) return { company, side, entry, key };
+            }
+          }
+          return null;
+        };
+        /** 定位到某家公司的某一条：切到那家、两栏都展开、筛选回到全部，再由上面的 effect 滚过去。 */
+        const coLocate = (found) => {
+          if (found.company.id !== (companyList.find((one) => one.id === coId) ?? companyList[0])?.id) setCoId(found.company.id);
+          setCoKind('all');
+          setCoAll({ own: true, others: true });
+          setCoFlash(found.key);
+        };
+        /** 主题与倾向的词条；不认识的值原样显示。 */
+        const coTopic = (value) => (['model', 'agent', 'infra', 'bizmodel', 'policy', 'safety', 'other'].includes(value) ? t(`board.coTopic.${value}`) : String(value ?? ''));
+        const LEANS = ['bull', 'bear', 'neutral'];
+
+        /**
+         * 时间线的一条。左边一格是日期，下面是长文或倾向标签和主题；右边是谁说的（与上一条同一人时不重复）、
+         * 长文与官方发文的标题、一句说法。能在已读入的简报里找到那一条就做成按钮，点开进简报的阅读栏；
+         * 找不到但有 url 就外链原文；都没有只显示文字。
+         */
+        const renderCoEntry = (one, side, entry, index, showWho) => {
+          const row = boardBlank(entry.item) ? null : debSideRow(entry);
+          const essay = entry.kind === 'essay';
+          const hk = `co-${one.id}-${side}-${index}`;
+          const url = typeof entry.url === 'string' && /^https?:\/\//.test(entry.url) ? entry.url : null;
+          const lean = side === 'others' && LEANS.includes(entry.lean) ? entry.lean : null;
+          const title = !boardBlank(entry.title) ? String(entry.title) : null;
+          const body = [
+            h('span', { key: 'm', className: 'ib-co-when' },
+              entry.date ? h('span', { className: 'ib-co-d' }, coDate(entry.date, entry.date_precision, false)) : null,
+              essay ? h('span', { className: 'ib-co-essay' }, t('board.coEssay')) : null,
+              lean ? h('span', { className: 'ib-co-lean', 'data-lean': lean }, t(`board.lean.${lean}`)) : null,
+              boardBlank(entry.topic) ? null : h('span', { className: 'ib-co-topic' }, coTopic(entry.topic))),
+            h('span', { key: 'b', className: 'ib-co-main' },
+              showWho
+                ? h('span', { className: 'ib-co-who' },
+                    h('b', null, entry.who ?? ''),
+                    boardBlank(entry.role) ? null : h('span', null, entry.role))
+                : null,
+              title && (essay || !row) ? h('span', { className: 'ib-co-title' }, title, url && !row ? h('span', { className: 'ib-co-out', 'aria-hidden': 'true' }, ' ↗') : null) : null,
+              boardBlank(entry.claim) ? null : h('span', { className: 'ib-co-claim' }, entry.claim)),
+          ];
+          const attrs = {
+            key: hk, 'data-kind': essay ? 'essay' : undefined, 'data-co-key': coKeyOf(entry),
+            'data-flash': coFlash === coKeyOf(entry) ? 'true' : undefined,
+          };
+          if (row) {
+            return h('li', attrs, h('button', {
+              type: 'button', className: 'ib-co-item', 'data-hk': hk,
+              title: row.item.headline || row.item.title_zh || row.item.title,
+              onClick: () => openItem(row, false, hk),
+            }, body));
+          }
+          if (url) {
+            return h('li', attrs, h('a', {
+              className: 'ib-co-item', href: url, target: '_blank', rel: 'noreferrer', title: url, 'data-hk': hk,
+            }, body));
+          }
+          return h('li', attrs, h('div', { className: 'ib-co-item' }, body));
+        };
+
+        /**
+         * 一栏时间线：超过 15 条时先列 12 条，其余点「再看更早的」展开；「它自己说」有长文时可只看长文或只看访谈与发文。
+         * 条目跨了年份时按年分组，组头写年份，日期格里不再重复年；同一人连着说的几条只在第一条写人名。
+         */
+        const CO_FIRST = 12;
+        const renderCoColumn = (one, side) => {
+          const all = coSorted(side === 'own' ? one.own : one.others);
+          const essays = side === 'own' ? all.filter((entry) => entry.kind === 'essay').length : 0;
+          const kind = side === 'own' && essays > 0 ? coKind : 'all';
+          const list = kind === 'all' ? all : all.filter((entry) => (entry.kind === 'essay') === (kind === 'essay'));
+          const open = Boolean(coAll[side]);
+          /* 只多出三条以内时全部列出，不为一两条单留一个「再看更早的」。 */
+          const shownList = open || list.length <= CO_FIRST + 3 ? list : list.slice(0, CO_FIRST);
+          const years = new Set(list.map((entry) => String(entry.date ?? '').slice(0, 4)));
+          const byYear = years.size > 1 || (years.size === 1 && !years.has(coYearNow));
+          const rows = [];
+          let lastYear = null;
+          let lastWho = null;
+          shownList.forEach((entry, index) => {
+            const year = String(entry.date ?? '').slice(0, 4);
+            if (byYear && year !== lastYear) {
+              rows.push(h('li', { key: `y-${year}`, className: 'ib-co-year' }, tf('board.yOnly', { y: year })));
+              lastYear = year;
+              lastWho = null;
+            }
+            const who = `${entry.who ?? ''}|${entry.role ?? ''}`;
+            rows.push(renderCoEntry(one, side, entry, `${kind}-${index}`, who !== lastWho));
+            lastWho = who;
+          });
+          const chip = (value, label, n) => h('button', {
+            key: value, type: 'button', className: 'ib-chip', 'aria-pressed': coKind === value ? 'true' : 'false', disabled: n === 0,
+            onClick: () => { setCoKind(value); setCoAll((current) => ({ ...current, own: false })); },
+          }, label);
+          return h(
+            'section',
+            { className: 'ib-co-col', key: side, 'data-side': side, 'aria-labelledby': `ib-co-${side}` },
+            h('div', { className: 'ib-co-colh' },
+              h('div', { className: 'ib-co-colt' },
+                h('h3', { className: 'ib-card-q', id: `ib-co-${side}` }, t(side === 'own' ? 'board.coOwn' : 'board.coOthers')),
+                h('span', null, tf('board.countItems', { n: all.length }))),
+              h('p', null, t(side === 'own' ? 'board.coOwnSub' : 'board.coOthersSub')),
+              essays > 0
+                ? h('div', { className: 'ib-seg ib-co-seg', role: 'group', 'aria-label': t('board.coOwn') },
+                    chip('all', t('board.filterAll')),
+                    chip('talk', tf('board.coTalks', { n: all.length - essays }), all.length - essays),
+                    chip('essay', tf('board.coEssays', { n: essays }), essays))
+                : null),
+            h('div', { className: 'ib-co-colb' },
+              list.length === 0
+                ? h('p', { className: 'ib-co-empty' }, t(all.length === 0 ? (side === 'own' ? 'board.coOwnEmpty' : 'board.coOthersEmpty') : 'board.coEmpty'))
+                : h('ul', { className: 'ib-co-list', 'data-years': byYear ? 'true' : undefined }, rows),
+              list.length > shownList.length
+                ? h('button', {
+                    type: 'button', className: 'ib-textbtn ib-co-more',
+                    onClick: () => setCoAll((current) => ({ ...current, [side]: true })),
+                  }, tf('board.coMore', { n: list.length - shownList.length }))
+                : null),
+          );
+        };
+
+        /**
+         * 对不上的地方：自己说的与别人说的对不上（vs_others），或它前后口风变了（shift）。
+         * 出处可以是 { date, item }（简报条目）或 { date, url }（没进简报的长文与发文），并且可能是别家公司的说法。
+         * 点出处：能在简报里找到就进阅读栏；否则在公司追踪页里定位到那一条（必要时切到那家公司）；都找不到再外链原文。
+         */
+        const renderCoTensions = (one) => {
+          /* 按显示宽度截短：汉字算 1，西文字符算半个，「Part 1」「Part 2」这类结尾不被截掉。 */
+          const short = (text, max) => {
+            const chars = Array.from(text);
+            let width = 0;
+            for (let i = 0; i < chars.length; i += 1) {
+              width += /[\x20-\x7e]/.test(chars[i]) ? 0.5 : 1;
+              if (width > max) return `${chars.slice(0, i).join('').trimEnd()}…`;
+            }
+            return text;
+          };
+          const refLabel = (ref, found) => {
+            const said = found?.entry;
+            const title = !boardBlank(said?.title) && boardBlank(ref.item) ? `《${short(String(said.title), 18)}》` : null;
+            /* 只有别家的长文与发文才标公司名；简报条目是受访者的话，不归哪家公司。 */
+            const other = found && found.company.id !== one.id && boardBlank(ref.item) ? coName(found.company) : null;
+            return [coDate(ref.date, said?.date_precision), other, said?.who ?? (boardBlank(ref.item) ? null : ref.item), title].filter(Boolean).join(' ');
+          };
+          return h(
+            'section',
+            { className: 'ib-co-ten', 'aria-labelledby': 'ib-co-ten-h' },
+            h('div', { className: 'ib-dbh' },
+              h('h3', { id: 'ib-co-ten-h' }, t('board.coTensions')),
+              one.tensions.length > 0 ? h('p', null, h('span', null, tf('board.countNotes', { n: one.tensions.length }))) : null),
+            one.tensions.length === 0
+              ? h('p', { className: 'ib-co-empty' }, t('board.coTensionsNone'))
+              : h('ul', { className: 'ib-co-tens' }, one.tensions.map((ten, index) => {
+                  const kind = ten.kind === 'shift' ? 'shift' : 'vs_others';
+                  const refs = (Array.isArray(ten.refs) ? ten.refs : []).filter((ref) => ref && typeof ref === 'object');
+                  return h('li', { key: index },
+                    h('span', { className: 'ib-co-tag', 'data-kind': kind }, t(`board.coTension.${kind}`)),
+                    h('div', null,
+                      h('p', null, ten.text ?? ''),
+                      refs.length > 0
+                        ? h('p', { className: 'ib-co-refs' }, h('i', null, t('board.source')), refs.map((ref, m) => {
+                            const row = boardBlank(ref.item) ? null : debSideRow(ref);
+                            const found = coFind(ref, one);
+                            const hk = `co-${one.id}-ten-${index}-${m}`;
+                            const label = refLabel(ref, found);
+                            if (row) {
+                              return h('button', { key: m, type: 'button', className: 'ib-co-ref', 'data-hk': hk, title: row.item.headline || row.item.title_zh || row.item.title, onClick: () => openItem(row, false, hk) }, label);
+                            }
+                            if (found) {
+                              return h('button', {
+                                key: m, type: 'button', className: 'ib-co-ref', 'data-hk': hk,
+                                title: [found.entry.title, found.entry.url].filter(Boolean).join('\n') || undefined,
+                                onClick: () => coLocate(found),
+                              }, label);
+                            }
+                            const url = typeof ref.url === 'string' && /^https?:\/\//.test(ref.url) ? ref.url : null;
+                            return url
+                              ? h('a', { key: m, className: 'ib-co-ref', href: url, target: '_blank', rel: 'noreferrer', title: url }, `${label} ↗`)
+                              : h('span', { key: m, className: 'ib-co-ref' }, label);
+                          }))
+                        : null));
+                })),
+          );
+        };
+
+        /** 公司的 AI 总结：整体口径、口风变化、该盯什么。签名对不上时标出「有新说法」。 */
+        const renderCoSummary = (one) => {
+          const { summary, state } = companySummary(one);
+          const rows = summary ? [
+            summary.stance ? ['stance', t('board.coStance'), h('p', { className: 'ib-co-stance' }, summary.stance)] : null,
+            summary.shifts ? ['shifts', t('board.coShifts'), h('p', null, summary.shifts)] : null,
+            summary.watch.length > 0 ? ['watch', t('board.coWatch'), h('ol', { className: 'ib-sum-next' }, summary.watch.map((line, i) => h('li', { key: i }, line)))] : null,
+          ].filter(Boolean) : [];
+          return h(
+            'section',
+            { className: 'ib-card ib-co-sum', 'aria-labelledby': 'ib-co-sum-h' },
+            h('div', { className: 'ib-co-sumh' },
+              h('h3', { className: 'ib-card-q', id: 'ib-co-sum-h' }, `${coName(one)} · ${t('board.sumKickerOne')}`),
+              h('span', null, summary?.updated ? tf('board.debUpdated', { d: coDate(summary.updated) }) : t('board.sumFootNone'))),
+            state === 'fresh' ? null : h('p', { className: 'ib-sum-flag', 'data-state': state }, t(state === 'stale' ? 'board.coStale' : 'board.coMissing')),
+            rows.length > 0
+              ? h('dl', { className: 'ib-sum-dl' }, rows.map(([id, label, content]) => [
+                  h('dt', { key: `${id}-t` }, label),
+                  h('dd', { key: `${id}-d`, 'data-row': id }, content),
+                ]))
+              : null,
+          );
+        };
+
+        /**
+         * 公司追踪页：四家公司的切换 → AI 总结 → 两栏时间线「它自己说」「别人怎么说它」→ 对不上的地方。
+         * 两栏放在同一张网格里，栏头和栏体用 subgrid 共用两条行轨，栏头线、栏底同高；时间线本身不逐行对应。
+         */
+        const renderCompanyPage = () => {
+          const one = companyList.find((entry) => entry.id === coId) ?? companyList[0];
+          const file = data?.companies ?? {};
+          return h(
+            'main',
+            { className: 'ib-copage', ref: coRef, tabIndex: -1, 'aria-labelledby': 'ib-co-h' },
+            h('div', { className: 'ib-sech ib-dbh' },
+              h('h2', { id: 'ib-co-h' }, t('board.coTitle')),
+              h('p', null, h('span', null, [
+                tf('board.coScope', { n: companyList.length }),
+                typeof file.updated === 'string' ? tf('board.debUpdated', { d: monthDay(file.updated) }) : null,
+                t('board.coHint'),
+              ].filter(Boolean).join(' · ')))),
+            h('div', { className: 'ib-seg ib-co-pick', role: 'group', 'aria-label': t('board.coTitle') }, companyList.map((entry) => h('button', {
+              key: entry.id, type: 'button', className: 'ib-chip', 'data-hk': `co-pick-${entry.id}`,
+              'aria-pressed': entry === one ? 'true' : 'false',
+              onClick: () => { setCoId(entry.id); setCoAll({}); setCoKind('all'); },
+            }, coName(entry), h('span', { className: 'ib-chip-n' }, String(entry.own.length + entry.others.length))))),
+            one ? renderCoSummary(one) : null,
+            one ? h('div', { className: 'ib-co-cols' }, renderCoColumn(one, 'own'), renderCoColumn(one, 'others')) : null,
+            one ? renderCoTensions(one) : null,
+          );
+        };
+
+        /**
+         * 首页的公司索引：每家一格，写自己说几条、别人说几条、最近一条是谁哪天说的，有对不上的地方另标。
+         * 点一格进公司追踪页并切到那家公司。四格共用三条行轨，并排时各行同高。
+         * @returns {object|null} the block, or null when companies.json is missing.
+         */
+        const renderCompanyIndex = () => {
+          if (companyList.length === 0) return null;
+          const file = data?.companies ?? {};
+          return h(
+            'section',
+            { className: 'ib-over ib-coidx', key: 'co', 'aria-labelledby': 'ib-coi-h' },
+            h('div', { className: 'ib-dbh' },
+              h('h3', { id: 'ib-coi-h' }, t('board.coTitle')),
+              h('p', null,
+                h('span', null, [
+                  tf('board.coScope', { n: companyList.length }),
+                  typeof file.updated === 'string' ? tf('board.debUpdated', { d: monthDay(file.updated) }) : null,
+                ].filter(Boolean).join(' · ')),
+                h('button', { type: 'button', className: 'ib-textbtn', 'data-hk': 'coi-all', onClick: () => openCompany(null, 'coi-all') }, `${t('board.coAll')} →`))),
+            h('div', { className: 'ib-coil' }, companyList.map((one) => {
+              const hk = `coi-${one.id}`;
+              const latest = coLatest(one);
+              const kinds = ['vs_others', 'shift'].map((kind) => [kind, one.tensions.filter((ten) => (ten.kind === 'shift' ? 'shift' : 'vs_others') === kind).length]);
+              return h('button', { key: hk, type: 'button', className: 'ib-coi', 'data-hk': hk, onClick: () => openCompany(one.id, hk) },
+                h('b', null, coName(one)),
+                h('span', null, tf('board.coHomeCounts', { a: one.own.length, b: one.others.length }),
+                  kinds.filter(([, n]) => n > 0).map(([kind, n]) => h('span', { key: kind, className: 'ib-co-tag', 'data-kind': kind },
+                    `${t(`board.coTension.${kind}`)} ${n}`))),
+                h('span', { className: 'ib-coi-last' }, latest
+                  ? [coDate(latest.date, latest.date_precision), latest.who].filter(Boolean).join(' ') + (boardBlank(latest.claim) ? '' : `：${latest.claim}`)
+                  : t('board.coNothing')));
+            })),
+          );
+        };
+
         /**
          * 首页。从上到下：最新一期的概览（首选卡片 + 三张轴线卡片）→ 筛选 → 按日期排的全部条目，右栏是近 7 天的研究线。
          * 首选卡片左边是题头、右边是主线，点「接着读」直接落到论证链。
@@ -2872,8 +3488,8 @@ window.__ModuleLoader__.load({
                 boardBlank(entry.note) ? null : h('span', null, h('b', null, t('board.dayNote')), entry.note),
                 h('button', {
                   type: 'button', className: 'ib-textbtn', 'data-hk': 'method',
-                  onClick: () => { setActiveDate(entry.date); go('method', 'method'); },
-                }, `${[excluded > 0 ? `${t('board.excluded')} ${tf('board.countNotes', { n: excluded })}` : null, t('board.toMethod')].filter(Boolean).join(' · ')} →`),
+                  onClick: () => openFold(entry.date, 'method'),
+                }, `${[t('board.methodFold'), excluded > 0 ? `${t('board.excluded')} ${tf('board.countNotes', { n: excluded })}` : null].filter(Boolean).join(' · ')} →`),
               ),
             ),
             /* 近 7 天的内容分布：条目带 signals 标注才出现，一张卡片一个问题；下面是议题索引（有 debates.json 才出现），全文在议题交锋页。 */
@@ -2902,6 +3518,8 @@ window.__ModuleLoader__.load({
                   debates,
                 )
               : null,
+            /* 公司追踪：有 companies.json 才出现，放在「近 7 天」那一块下面，不挤占它。 */
+            renderCompanyIndex(),
             h(
               'div',
               { className: 'ib-below', key: 'below' },
@@ -2951,123 +3569,70 @@ window.__ModuleLoader__.load({
         };
 
         /**
-         * 口径页：这套简报凭什么可信。左栏是三样标注的定义（观点类型、论证链、材料等级），
-         * 右栏是选中那一期的检索方法与排除项。原先折叠在列表栏页尾的三项搬到这里。
+         * 一期末尾的「检索方法与排除项」，默认折叠：采集窗口与生成时间、编者说明、检索方法、本轮排除，
+         * 新稿再加今日主线、人物、公司与机构、相关标的、关键词和主题空窗。原先在口径页右栏，现在跟着每一期走。
+         * @param {object} entry - 一期简报。
+         * @returns {object|null} the folded block.
          */
-        const renderMethod = () => {
-          const excluded = Array.isArray(day?.excluded) ? day.excluded : [];
-          const windowText = day?.window?.since && day?.window?.until
-            ? `${t('board.window')}：${minute(day.window.since)} – ${minute(day.window.until)}`
-            : null;
-          const generatedText = day?.generated_at ? `${t('board.generated')}：${minute(day.generated_at)}` : null;
-          const all = days.flatMap((entry) => entry.items ?? []);
-          const dateText = [day?.date, weekday(day?.date ?? '')].filter(Boolean).join(' ');
-          const left = [
-            {
-              id: 'kinds', title: t('board.legend'),
-              body: h('div', { className: 'ib-prose' },
-                h('p', null, t('board.kindRule')),
-                h('dl', { className: 'ib-legend' }, Object.entries(BOARD_KIND).map(([name, meta]) => [
-                  h('dt', { key: `${meta.id}-t` }, kindTag(name)),
-                  h('dd', { key: `${meta.id}-d` }, t(`board.kindDesc.${meta.id}`)),
-                ]))),
-            },
-            /* 双读：旧稿的「因为/依据/局限」图例只在还有旧稿时显示；新稿换成六个区块的定义。 */
-            ...(all.some((item) => !isV2(item)) ? [{
-              id: 'args', title: t('board.argsTitle'),
-              body: h('div', { className: 'ib-prose' },
-                h('dl', { className: 'ib-legend' }, [...BOARD_ARGS, ['chain_limit', 'board.chainLimit']].map(([field, label]) => [
-                  h('dt', { key: `${field}-t` }, t(label)),
-                  h('dd', { key: `${field}-d` }, t(`board.argDesc.${field}`)),
-                ]))),
-            }] : []),
-            ...(all.some(isV2) ? [{
-              id: 'blocks', title: t('board.blocksTitle'),
-              body: h('div', { className: 'ib-prose' },
-                h('dl', { className: 'ib-legend' }, ['summary', 'logic', 'views', 'prospects', 'risks', 'infer'].map((id) => [
-                  h('dt', { key: `${id}-t` }, t(`board.${id}`)),
-                  h('dd', { key: `${id}-d` }, t(`board.blockDesc.${id}`)),
-                ]))),
-            }] : []),
-            /* 视角六档的定义：首页「这是谁的观点」与筛选用的就是这一套。 */
-            ...(all.some((item) => boardSignal(item, 'voice') !== null) ? [{
-              id: 'voices', title: t('board.voicesTitle'),
-              body: h('div', { className: 'ib-prose' },
-                h('p', null, t('board.voiceRule')),
-                h('dl', { className: 'ib-legend' }, BOARD_SIGNALS.voice.map((value) => [
-                  h('dt', { key: `${value}-t` }, t(`board.sig.voice.${value}`)),
-                  h('dd', { key: `${value}-d` }, t(`board.sigDesc.voice.${value}`)),
-                ]))),
-            }] : []),
-            {
-              id: 'levels', title: t('board.levels'),
-              aside: all.length > 0 ? tf('board.levelsScope', { d: days.length, n: all.length }) : null,
-              body: h('div', { className: 'ib-prose' },
-                h('p', null, t('board.levelRule')),
-                h('dl', { className: 'ib-levels' }, BOARD_LEVEL.map((level) => {
-                  const count = all.filter((item) => item.access_level === level).length;
-                  return h('div', { key: level },
-                    h('dt', null,
-                      h('span', { className: 'ib-cell ib-sw', 'data-level': level, 'aria-hidden': 'true' }), t(`board.level.${level}`)),
-                    all.length > 0 ? h('dd', null, tf('board.countItems', { n: count })) : null);
-                }))),
-            },
+        const renderMethodFold = (entry) => {
+          if (!entry) return null;
+          const excluded = Array.isArray(entry.excluded) ? entry.excluded : [];
+          const windowText = entry.window?.since && entry.window?.until
+            ? `${minute(entry.window.since)} – ${minute(entry.window.until)}` : null;
+          const rows = [
+            windowText ? ['window', t('board.window'), windowText] : null,
+            entry.generated_at ? ['generated', t('board.generated'), minute(entry.generated_at)] : null,
+            boardBlank(entry.note) ? null : ['note', t('board.dayNote'), entry.note],
+            ['method', t('board.method'), boardBlank(entry.method) ? h('span', { className: 'ib-muted' }, t('board.noMethod')) : entry.method],
+            ['excluded', t('board.excluded'), excluded.length > 0
+              /* 排除项有两种写法：一句字符串，或 { title, reason }。对象直接交给 React 会让整页渲染失败。 */
+              ? h('ul', { className: 'ib-mf-list' }, excluded.map((one, index) => h('li', { key: index },
+                  one && typeof one === 'object'
+                    ? [boardBlank(one.title) ? null : h('b', { key: 't' }, one.title), boardBlank(one.title) || boardBlank(one.reason) ? null : '　', boardBlank(one.reason) ? null : String(one.reason)]
+                    : String(one))))
+              : h('span', { className: 'ib-muted' }, t('board.noExcluded'))],
           ];
-          /* 新稿封面行表的完整版进静态归档页；看板口径页当期一栏放其余行（主线、人物与机构、标的、关键词、空窗）。 */
-          const coverBody = isV2Day(day) ? (() => {
-            const items = day.items ?? [];
-            const cover = day.cover ?? {};
+          /* 新稿的封面行：静态归档页有完整版，这里放主线、人物与机构、标的、关键词、空窗。 */
+          if (isV2Day(entry)) {
+            const cover = entry.cover ?? {};
             const persons = []; const orgs = []; const picks = []; const kws = [];
-            for (const it of items) {
+            for (const it of entry.items ?? []) {
               for (const x of it.entities ?? []) {
                 const list = x.role === '相关标的' ? picks : x.kind === 'person' ? persons : orgs;
                 if (!list.includes(x.name)) list.push(x.name);
               }
               for (const k of it.keywords ?? []) if (!kws.includes(k)) kws.push(k);
             }
-            return h('div', { className: 'ib-prose' },
-              boardBlank(cover.theme) ? null : h('p', null, h('b', null, t('board.theme')), ' ', cover.theme),
-              persons.length > 0 ? h('p', null, h('b', null, t('board.entityPerson')), ' ', persons.join('、')) : null,
-              orgs.length > 0 ? h('p', null, h('b', null, t('board.entityOrg')), ' ', orgs.join('、')) : null,
-              picks.length > 0 ? h('p', null, h('b', null, t('board.picks')), ' ', picks.join('、')) : null,
-              kws.length > 0 ? h('p', null, h('b', null, t('board.keywords')), ' ', kws.slice(0, 14).join(' · ')) : null,
-              (cover.gaps ?? []).map((g, i) => h('p', { key: `gap${i}` },
-                h('span', { className: 'ib-rowtag', style: toneStyle(g.topic) },
-                  h('span', { className: 'ib-dot', 'aria-hidden': 'true' }),
-                  topics[g.topic]?.short ?? topics[g.topic]?.name ?? g.topic),
-                ' ', g.text)));
-          })() : null;
-          const right = day ? [
-            ...(coverBody ? [{
-              id: 'cover', title: t('board.coverRows'), aside: dateText,
-              body: coverBody,
-            }] : []),
-            {
-              id: 'method', title: t('board.method'), aside: dateText,
-              body: h('div', { className: 'ib-prose' },
-                boardBlank(day.note) ? null : h('p', null, day.note),
-                day.method ? h('p', null, day.method) : null,
-                boardBlank(day.note) && !day.method ? h('p', null, t('board.noMethod')) : null,
-                windowText || generatedText
-                  ? h('p', { className: 'ib-fold-meta' }, [windowText, generatedText].filter(Boolean).join('　'))
-                  : null),
-            },
-            {
-              id: 'excluded', title: t('board.excluded'), aside: tf('board.countNotes', { n: excluded.length }),
-              body: h('div', { className: 'ib-prose' }, excluded.length > 0
-                /* 排除项有两种写法：一句字符串，或 { title, reason }。对象直接交给 React 会让整页渲染失败。 */
-                ? h('ul', null, excluded.map((entry, index) => h('li', { key: index },
-                    entry && typeof entry === 'object'
-                      ? [boardBlank(entry.title) ? null : h('b', { key: 't' }, entry.title), boardBlank(entry.title) || boardBlank(entry.reason) ? null : '　', boardBlank(entry.reason) ? null : String(entry.reason)]
-                      : String(entry))))
-                : h('p', null, t('board.noExcluded'))),
-            },
-          ] : [];
+            rows.push(
+              boardBlank(cover.theme) ? null : ['theme', t('board.theme'), cover.theme],
+              persons.length > 0 ? ['persons', t('board.entityPerson'), persons.join('、')] : null,
+              orgs.length > 0 ? ['orgs', t('board.entityOrg'), orgs.join('、')] : null,
+              picks.length > 0 ? ['picks', t('board.picks'), picks.join('、')] : null,
+              kws.length > 0 ? ['keywords', t('board.keywords'), kws.slice(0, 14).join(' · ')] : null,
+              (cover.gaps ?? []).length > 0
+                ? ['gaps', t('board.gaps'), h('ul', { className: 'ib-mf-list' }, cover.gaps.map((g, i) => h('li', { key: i },
+                    h('span', { className: 'ib-rowtag', style: toneStyle(g.topic) },
+                      h('span', { className: 'ib-dot', 'aria-hidden': 'true' }),
+                      topics[g.topic]?.short ?? topics[g.topic]?.name ?? g.topic),
+                    ' ', g.text)))]
+                : null,
+            );
+          }
+          const open = Boolean(folds[entry.date]);
           return h(
-            'main',
-            { className: 'ib-method', ref: methodRef, tabIndex: -1, 'aria-label': t('board.navMethod') },
-            h('p', { className: 'ib-lede' }, t('board.methodLede')),
-            renderBands(left, right),
+            'details',
+            {
+              className: 'ib-leads ib-mfold', 'data-mfold': entry.date, open,
+              onToggle: (event) => {
+                const next = event.currentTarget.open;
+                if (next !== open) setFolds((current) => ({ ...current, [entry.date]: next }));
+              },
+            },
+            h('summary', null, [t('board.methodFold'), excluded.length > 0 ? `${t('board.excluded')} ${tf('board.countNotes', { n: excluded.length })}` : null].filter(Boolean).join(' · ')),
+            h('dl', { className: 'ib-mf' }, rows.filter(Boolean).map(([id, label, content]) => [
+              h('dt', { key: `${id}-t` }, label),
+              h('dd', { key: `${id}-d` }, content),
+            ])),
           );
         };
 
@@ -3107,7 +3672,6 @@ window.__ModuleLoader__.load({
         };
 
         const renderDay = () => {
-          const excluded = Array.isArray(day?.excluded) ? day.excluded : [];
           return [
             rows.length === 0
               ? h('div', { className: 'ib-empty', key: 'list-empty' }, t('board.listEmpty'))
@@ -3139,14 +3703,9 @@ window.__ModuleLoader__.load({
                   : null,
                 group.rows.map(([row, index]) => renderRow(row, index)),
                 renderNewsLeads(entry),
+                renderMethodFold(entry),
               );
             }),
-            h(
-              'footer',
-              { className: 'ib-foot', key: 'foot' },
-              h('button', { type: 'button', className: 'ib-textbtn', onClick: () => go('method') },
-                `${[excluded.length > 0 ? `${t('board.excluded')} ${tf('board.countNotes', { n: excluded.length })}` : null, t('board.toMethod')].filter(Boolean).join(' · ')} →`),
-            ),
           ];
         };
 
@@ -3172,10 +3731,6 @@ window.__ModuleLoader__.load({
               ),
               group.rows.map(([row, index]) => renderRow(row, index)),
             )),
-            rows.length > 0
-              ? h('footer', { className: 'ib-foot', key: 'foot' },
-                  h('button', { type: 'button', className: 'ib-textbtn', onClick: () => go('method') }, `${t('board.toMethod')} →`))
-              : null,
           ];
         };
 
@@ -3264,7 +3819,7 @@ window.__ModuleLoader__.load({
           : null;
 
         /** 日期跳转：较新一期、当前日期（点开日期面板）、较早一期；点选后列表滚到那一期。主题视图跨日，不显示。 */
-        const dateNav = (shown === 'method' || (shown === 'brief' && topic === 'all')) && days.length > 0
+        const dateNav = shown === 'brief' && topic === 'all' && days.length > 0
           ? h(
               'nav',
               { className: 'ib-datenav', 'aria-label': t('board.dates') },
@@ -3343,6 +3898,7 @@ window.__ModuleLoader__.load({
           { className: 'ib-root', ref: rootRef },
           h('style', null, BOARD_CSS),
           renderSummaryPanel(),
+          renderHelpPop(),
           h(
             'div',
             { className: 'ib-shell', 'data-view': shown, onKeyDown: onKeys },
@@ -3353,17 +3909,17 @@ window.__ModuleLoader__.load({
                   React.Fragment,
                   null,
                   renderTop(),
-                  days.length === 0 || shown === 'debate' ? null : h(
+                  days.length === 0 || shown !== 'brief' ? null : h(
                     'div',
                     { className: 'ib-bar' },
                     dateNav ?? h('div', { className: 'ib-stat' },
                       `${tf('board.countDays', { n: days.length })} · ${tf('board.countItems', { n: totalItems })}`),
-                    shown === 'method' ? null : renderTopics(),
+                    renderTopics(),
                   ),
                   dayPanel,
                   banner,
                   notice,
-                  shown === 'method' ? renderMethod() : shown === 'debate' ? renderDebatePage() : body,
+                  shown === 'debate' ? renderDebatePage() : shown === 'company' ? renderCompanyPage() : body,
                 ),
           ),
         );
@@ -3379,6 +3935,11 @@ window.__ModuleLoader__.load({
       overviewSignature,
       debateSummary,
       debateOverview,
+      /** 公司追踪的签名、总结新鲜度，与议题同一套规则。 */
+      companySignature,
+      companySummary,
+      /** 页面路由的回落规则：没有数据的页面和已撤掉的口径页落回首页。 */
+      boardView,
       /** 图记的 path，供测试核对 icon.svg 与 Orca 面板图标是否同一个图形。 */
       mark: BOARD_MARK,
       apply(ctx) {
@@ -3506,8 +4067,6 @@ window.__ModuleLoader__.load({
                     'board.ovJudge': '核心判断',
                     'board.ovProspect': '关键展望',
                     'board.ovMeta': '材料与立场',
-                    'board.blocksTitle': '区块定义',
-                    'board.coverRows': '当期封面',
                     'board.blockDesc.summary': '核心判断加粗，标签要点两级；数字与时间点保留。',
                     'board.blockDesc.logic': '因果链逐环编号，细线串起；最弱一环编号标红，挂钩的风险写在这一环下面。链下方的论证用一段话按环的顺序把因果写完整，最后落到标题的结论。',
                     'board.blockDesc.views': '每条判断句左边标观点类型，下面是「标签｜正文」两列证据，灰字出处在末行，局限单独一行；证据可整体收起。',
@@ -3521,11 +4080,15 @@ window.__ModuleLoader__.load({
                 'board.navHome': '首页',
                 'board.navBrief': '简报',
                 'board.navDebate': '议题交锋',
-                'board.navMethod': '口径',
                 'board.issueToday': '今日简报',
                 'board.issueLatest': '最新一期',
                 'board.issueAge': '{n} 天前',
                 'board.md': '{m}月{d}日',
+                'board.ymd': '{y}年{m}月{d}日',
+                'board.ym': '{y}年{m}月',
+                'board.mOnly': '{m}月',
+                'board.yOnly': '{y} 年',
+                'board.months': '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月',
                 'board.homeLead': '先听这一场',
                 'board.continue': '接着读论述逻辑与观点',
                 'board.homeNoLead': '这一期没有标出首选。',
@@ -3615,7 +4178,6 @@ window.__ModuleLoader__.load({
                 'board.voicesTitle': '视角六档',
                 'board.voiceRule': '首页「这是谁的观点」和视角筛选按发言人所在机构归档，名称取行业通行叫法。访谈看受访者现职，主持人与节目不算；离开原单位创业的按新公司归档；多方无人占多数的归研究与媒体。材料没有直说、由编者判断的标「模糊」。',
                 'board.dayNote': '编者说明',
-                'board.toMethod': '检索方法与标注口径',
                 'board.filterForm': '形式',
                 'board.filterLevel': '材料',
                 'board.filterVoice': '视角',
@@ -3640,7 +4202,6 @@ window.__ModuleLoader__.load({
                 'board.listSep': '、',
                 'board.homeFoot': '数据来自 {dir}，读入 {n} 份简报',
                 'board.homeKeys': 'Esc 从任何一页回到上一级',
-                'board.methodLede': '这套简报的可信度靠三样标注：每条观点的类型、每条观点的论证链、每个条目拿到的材料等级。左边是三样标注的定义，右边是选中这一期的检索方法和没有收进来的条目。访谈与讲座先行，新闻事件归研究日报。',
                 'board.kindRule': '标签越实，离原话越近。实底是原话与数据，实线是转述，浅线是编者的分析，虚线是节目提纲里的议题。',
                 'board.argsTitle': '论证链',
                 'board.argDesc.why': '这个结论为什么成立。',
@@ -3654,6 +4215,49 @@ window.__ModuleLoader__.load({
                 'board.noExcluded': '这一期没有排除项。',
                 'board.topicEmptyHint': '已出的 {n} 期里没有归到这条研究线的访谈，有了会出现在这里。',
                 'board.backAll': '回到全部主题',
+                'board.navCompany': '公司追踪',
+                'board.coTitle': '公司追踪',
+                'board.coScope': '{n} 家公司',
+                'board.coHint': '点一条进那一期简报，没进简报的发文链到原文',
+                'board.coName.anthropic': 'Anthropic',
+                'board.coName.openai': 'OpenAI',
+                'board.coName.google-deepmind': 'Google DeepMind',
+                'board.coName.nvidia': '英伟达',
+                'board.coOwn': '它自己说',
+                'board.coOthers': '别人怎么说它',
+                'board.coOwnSub': '本公司员工与高管的访谈、官方发文和署名长文',
+                'board.coOthersSub': '投资人、竞争对手、分析师和媒体对它的判断',
+                'board.coEssay': '长文',
+                'board.coEssays': '长文 {n}',
+                'board.coTalks': '访谈与发文 {n}',
+                'board.lean.bull': '看多',
+                'board.lean.bear': '看空',
+                'board.lean.neutral': '中性',
+                'board.coTopic.model': '模型',
+                'board.coTopic.agent': '智能体',
+                'board.coTopic.infra': '基建',
+                'board.coTopic.bizmodel': '商业模式',
+                'board.coTopic.policy': '政策',
+                'board.coTopic.safety': '安全',
+                'board.coTopic.other': '其他',
+                'board.coTensions': '对不上的地方',
+                'board.coTension.vs_others': '对不上',
+                'board.coTension.shift': '口风变了',
+                'board.coTensionsNone': '它自己说的和别人说的暂时没有对不上的地方，前后口风也没有变。',
+                'board.coStance': '整体口径',
+                'board.coShifts': '口风变化',
+                'board.coWatch': '该盯什么',
+                'board.coStale': '有新的说法，总结将在下次日更时重写。下面仍是上一版总结。',
+                'board.coMissing': '还没有总结，下次日更时写好。下面先列出两边的说法。',
+                'board.coOwnEmpty': '简报里还没有这家公司自己人的访谈或发文。',
+                'board.coOthersEmpty': '简报里还没有别人对这家公司的判断。',
+                'board.coEmpty': '这一类还没有内容。',
+                'board.coMore': '再看更早的 {n} 条',
+                'board.coAll': '看四家公司',
+                'board.coHomeCounts': '自己说 {a} · 别人说 {b}',
+                'board.coNothing': '还没有说法。',
+                'board.help': '说明',
+                'board.methodFold': '检索方法与排除项',
               },
               en: {
                 'meta.title': 'Beyond-Token',
@@ -3773,8 +4377,6 @@ window.__ModuleLoader__.load({
                 'board.ovJudge': 'Core judgment',
                 'board.ovProspect': 'Key prospect',
                 'board.ovMeta': 'Material & stance',
-                'board.blocksTitle': 'Block definitions',
-                'board.coverRows': 'Issue cover',
                 'board.blockDesc.summary': 'Core judgment in bold, labelled bullets on two levels; numbers and timestamps kept.',
                 'board.blockDesc.logic': 'Numbered causal steps joined by a thin line; the weakest step is numbered in red and its risk is written right under it. Below the chain, the argument spells out each cause in one paragraph, in step order, and ends on the headline\'s conclusion.',
                 'board.blockDesc.views': 'Each judgment carries its kind on the left; evidence sits below as a label | text table, the source in grey on the last line, limits on their own line; evidence can be hidden as a whole.',
@@ -3788,11 +4390,15 @@ window.__ModuleLoader__.load({
                 'board.navHome': 'Home',
                 'board.navBrief': 'Briefings',
                 'board.navDebate': 'Debates',
-                'board.navMethod': 'Method',
                 'board.issueToday': 'Today\'s issue',
                 'board.issueLatest': 'Latest issue',
                 'board.issueAge': '{n} day(s) ago',
                 'board.md': '{m}/{d}',
+                'board.ymd': '{y}/{m}/{d}',
+                'board.ym': '{mon} {y}',
+                'board.mOnly': '{mon}',
+                'board.yOnly': '{y}',
+                'board.months': 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
                 'board.homeLead': 'Start with this one',
                 'board.continue': 'Continue to logic & views',
                 'board.homeNoLead': 'No pick was marked for this issue.',
@@ -3882,7 +4488,6 @@ window.__ModuleLoader__.load({
                 'board.voicesTitle': 'Six voices',
                 'board.voiceRule': 'The “whose view” card and the voice filter file each speaker by the organisation they work for, using the names the industry uses. Interviews go by the guest’s current job, never the host or the show; people who left to found a company go by the new company; panels with no majority side count as research & media. Labels the editor inferred rather than read in the material are marked vague.',
                 'board.dayNote': 'Editor\'s note',
-                'board.toMethod': 'Method and labelling rules',
                 'board.filterForm': 'Format',
                 'board.filterLevel': 'Source',
                 'board.filterVoice': 'Voice',
@@ -3907,7 +4512,6 @@ window.__ModuleLoader__.load({
                 'board.listSep': ', ',
                 'board.homeFoot': 'Data from {dir}; {n} briefing file(s) read',
                 'board.homeKeys': 'Esc goes up one level from any page',
-                'board.methodLede': 'Three labels carry the trust in this briefing: the type of each point, the reasoning behind each point, and the level of source material obtained for each item. Definitions are on the left; the method and the exclusions of the selected issue are on the right. Interviews and lectures come first; news events live in the research daily.',
                 'board.kindRule': 'The heavier the tag, the closer to the speaker\'s own words. Solid is a quote or a figure, outlined is a paraphrase, light is the editor\'s analysis, dashed is a question from the show outline.',
                 'board.argsTitle': 'Reasoning',
                 'board.argDesc.why': 'Why the conclusion holds.',
@@ -3921,6 +4525,49 @@ window.__ModuleLoader__.load({
                 'board.noExcluded': 'Nothing was excluded in this issue.',
                 'board.topicEmptyHint': ' None of the {n} issue(s) so far has an interview on this research line; it will show up here when one does.',
                 'board.backAll': 'Back to all topics',
+                'board.navCompany': 'Companies',
+                'board.coTitle': 'Companies',
+                'board.coScope': '{n} companies',
+                'board.coHint': 'click an entry to open it in the briefing; posts outside the briefing link to the source',
+                'board.coName.anthropic': 'Anthropic',
+                'board.coName.openai': 'OpenAI',
+                'board.coName.google-deepmind': 'Google DeepMind',
+                'board.coName.nvidia': 'NVIDIA',
+                'board.coOwn': 'In its own words',
+                'board.coOthers': 'What others say',
+                'board.coOwnSub': 'Interviews with its staff and executives, official posts and signed essays',
+                'board.coOthersSub': 'Judgments from investors, competitors, analysts and the media',
+                'board.coEssay': 'Essay',
+                'board.coEssays': 'Essays {n}',
+                'board.coTalks': 'Interviews & posts {n}',
+                'board.lean.bull': 'Bullish',
+                'board.lean.bear': 'Bearish',
+                'board.lean.neutral': 'Neutral',
+                'board.coTopic.model': 'Models',
+                'board.coTopic.agent': 'Agents',
+                'board.coTopic.infra': 'Infrastructure',
+                'board.coTopic.bizmodel': 'Business model',
+                'board.coTopic.policy': 'Policy',
+                'board.coTopic.safety': 'Safety',
+                'board.coTopic.other': 'Other',
+                'board.coTensions': 'Where things don\'t line up',
+                'board.coTension.vs_others': 'Doesn\'t match',
+                'board.coTension.shift': 'Tone shifted',
+                'board.coTensionsNone': 'Nothing it says clashes with what others say, and its tone has not shifted.',
+                'board.coStance': 'Overall line',
+                'board.coShifts': 'Shifts in tone',
+                'board.coWatch': 'What to watch',
+                'board.coStale': 'There are new statements; the summary will be rewritten in the next daily run. Below is the previous summary.',
+                'board.coMissing': 'No summary yet; it will be written in the next daily run. Both sides are listed below.',
+                'board.coOwnEmpty': 'No interview or post from this company\'s own people in the briefings yet.',
+                'board.coOthersEmpty': 'No outside judgment of this company in the briefings yet.',
+                'board.coEmpty': 'Nothing of this kind yet.',
+                'board.coMore': 'Show {n} earlier',
+                'board.coAll': 'All four companies',
+                'board.coHomeCounts': '{a} own · {b} from others',
+                'board.coNothing': 'Nothing said yet.',
+                'board.help': 'About',
+                'board.methodFold': 'Method & exclusions',
               },
             }),
           'beyond-token: dictionaries',

@@ -26,7 +26,8 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).ver
 const INSTRUCTIONS = [
   'Token之上：每日访谈简报（播客、视频、长文访谈）的只读查询。',
   '先用 list_briefs 看最近几期，get_brief 读一期或一条全文，search 按词找条目，',
-  'get_debates 与 get_debate_summary 看不同受访者对同一问题的相反判断及 AI 总结。',
+  'get_debates 与 get_debate_summary 看不同受访者对同一问题的相反判断及 AI 总结，',
+  'get_companies 看 Anthropic、OpenAI、Google DeepMind、英伟达自己怎么说、别人怎么说它。',
   '引用时写明日期和条目 id（如 2026-12-10 it-1）。open_board 打开看板界面。',
 ].join('');
 

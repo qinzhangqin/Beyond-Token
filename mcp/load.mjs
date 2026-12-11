@@ -2,7 +2,7 @@
  * 装载两份共享代码，供 MCP server 与静态快照使用。
  *
  * - board-host.js：数据核心，按 Orca worker 与 DSH index.js 相同的方式（new Function + CommonJS）装载；
- * - client.js：只取其中的纯函数（议题签名、总结新鲜度、复制提示词）和中文词条，
+ * - client.js：只取其中的纯函数（议题与公司的签名、总结新鲜度、复制提示词）和中文词条，
  *   用假的模块加载器和 React 执行，不渲染任何界面。规则只有 client.js 一份。
  */
 import { readFileSync } from 'node:fs';
@@ -29,7 +29,8 @@ export function loadBoardHost(file = join(ROOT, 'board-host.js')) {
  * 从 client.js 取纯函数与词条。
  * @param {string} [file]
  * @returns {{ debatePrompt: Function, debateSignature: Function, overviewSignature: Function,
- *   debateSummary: Function, debateOverview: Function, mark: string, t: (key: string) => string }}
+ *   debateSummary: Function, debateOverview: Function, companySignature: Function, companySummary: Function,
+ *   mark: string, t: (key: string) => string }}
  */
 export function loadClientHelpers(file = join(ROOT, 'client.js')) {
   const source = readFileSync(file, 'utf8');
@@ -42,7 +43,7 @@ export function loadClientHelpers(file = join(ROOT, 'client.js')) {
     if (name === 'react') return React;
     throw new Error(`client.js 请求了未知模块 ${name}`);
   });
-  for (const name of ['debatePrompt', 'debateSignature', 'overviewSignature', 'debateSummary', 'debateOverview']) {
+  for (const name of ['debatePrompt', 'debateSignature', 'overviewSignature', 'debateSummary', 'debateOverview', 'companySignature', 'companySummary']) {
     if (typeof module[name] !== 'function') throw new Error(`client.js 没有导出 ${name}`);
   }
 
@@ -66,6 +67,8 @@ export function loadClientHelpers(file = join(ROOT, 'client.js')) {
     overviewSignature: module.overviewSignature,
     debateSummary: module.debateSummary,
     debateOverview: module.debateOverview,
+    companySignature: module.companySignature,
+    companySummary: module.companySummary,
     mark: module.mark,
     t,
   };

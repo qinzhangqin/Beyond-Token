@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path';
 import { apply, inject } from '../index.js';
 
 const BOARD_PATH = '/api/beyond-token/board';
+const COMPANIES_PATH = '/api/beyond-token/companies';
 
 /**
  * Build one fake Host context plus the resources the plugin registers.
@@ -306,8 +307,9 @@ test('unload: effect disposers unregister the route', async (t) => {
   await writeBrief(dataDir, '2026-11-29');
   const harness = createHarness();
   apply(harness.ctx, { dataDir });
-  assert.equal(harness.routes.size, 1);
+  assert.equal(harness.routes.size, 2);
   assert.ok(harness.routes.has(BOARD_PATH));
+  assert.ok(harness.routes.has(COMPANIES_PATH));
 
   await harness.unload();
   assert.equal(harness.routes.size, 0);
@@ -763,4 +765,152 @@ test('shared core: env.project overrides the derived project; unknown routes and
     assert.equal(answer.ok, false);
     assert.equal(answer.error.code, 'board-no-datadir');
   }
+});
+
+/* ---- 公司追踪 companies.json：与 debates.json 同目录、同一套读法与缺失容错 ---- */
+
+const COMPANIES = {
+  schema: 1,
+  updated: '2026-12-10',
+  companies: [
+    { id: 'nvidia', name: 'NVIDIA', own: [], others: [{ date: '2026-12-04', item: 'it-1', who: 'Matt Garman', claim: 'x', lean: 'bear' }], tensions: [] },
+    { id: 'anthropic', name: 'Anthropic', own: [{ date: '2025-04-24', kind: 'essay', who: 'Dario Amodei', title: 'T', url: 'https://example.com/e' }], others: 'not-an-array' },
+    { name: 'no id, dropped' },
+    { id: 'xai', name: 'xAI', own: [], others: [], tensions: [] },
+    { id: 'openai', name: 'OpenAI', own: [{ date: '2026-11-29', item: 'it-1', who: 'Sam Altman', claim: 'y' }], others: [], tensions: [{ kind: 'shift', text: 'z', refs: [] }] },
+  ],
+};
+
+test('board-host.js: companies.json read from briefingDir, ordered, arrays normalized; missing → null, corrupt → warning', async (t) => {
+  const host = await loadBoardHost();
+  const root = await tempDir(t);
+  const briefingDir = join(root, 'briefing');
+  const dataDir = join(briefingDir, 'data');
+  await writeBrief(dataDir, '2026-11-29');
+  const env = { dataDir, briefingDir };
+
+  const missing = await host.api('board', { env });
+  assert.equal(missing.ok, true);
+  assert.equal(missing.value.companies, null);
+  assert.deepEqual(missing.value.warnings, []);
+  const none = await host.api('companies', { env, params: {} });
+  assert.deepEqual(none.value, { available: false, updated: null, total: 0, ids: [], companies: [], warnings: [] });
+
+  await writeFile(join(briefingDir, 'companies.json'), JSON.stringify(COMPANIES), 'utf8');
+  const present = await host.api('board', { env });
+  const ids = present.value.companies.companies.map((one) => one.id);
+  /* 固定四家按 Anthropic、OpenAI、Google DeepMind、英伟达排，多出来的排在后面；没有 id 的丢掉。 */
+  assert.deepEqual(ids, ['anthropic', 'openai', 'nvidia', 'xai']);
+  assert.equal(present.value.companies.updated, '2026-12-10');
+  const anthropic = present.value.companies.companies[0];
+  assert.deepEqual(anthropic.others, []);
+  assert.deepEqual(anthropic.tensions, []);
+  assert.equal(anthropic.own[0].kind, 'essay');
+  /* 没有 briefingDir 时退回 dataDir 上一级。 */
+  assert.deepEqual((await host.api('board', { env: { dataDir } })).value.companies, present.value.companies);
+
+  const one = await host.api('companies', { env, params: { id: 'openai' } });
+  assert.equal(one.ok, true);
+  assert.equal(one.value.available, true);
+  assert.equal(one.value.total, 4);
+  assert.deepEqual(one.value.ids, ['anthropic', 'openai', 'nvidia', 'xai']);
+  assert.deepEqual(one.value.companies.map((c) => c.id), ['openai']);
+  const unknown = await host.api('companies', { env, params: { id: 'meta' } });
+  assert.equal(unknown.error.code, 'company-not-found');
+  assert.ok(unknown.error.message.includes('anthropic、openai'));
+  const bad = await host.api('companies', { env, params: { id: '../x' } });
+  assert.equal(bad.error.code, 'bad-param');
+
+  for (const [text, hint] of [['[broken', 'companies.json'], [JSON.stringify({ companies: 'no' }), '缺少 companies 数组']]) {
+    await writeFile(join(briefingDir, 'companies.json'), text, 'utf8');
+    const corrupt = await host.api('board', { env });
+    assert.equal(corrupt.ok, true);
+    assert.equal(corrupt.value.companies, null);
+    assert.equal(corrupt.value.days.length, 1);
+    assert.ok(corrupt.value.warnings.some((w) => w.startsWith('companies.json') && w.includes(hint)), corrupt.value.warnings.join('|'));
+    const route = await host.api('companies', { env, params: {} });
+    assert.equal(route.value.available, false);
+    assert.equal(route.value.warnings.length, 1);
+  }
+});
+
+test('DSH: companies.json lands in the board envelope and on its own route; unknown id is a 404', async (t) => {
+  const root = await tempDir(t);
+  const dataDir = join(root, 'briefing', 'data');
+  await writeBrief(dataDir, '2026-11-29');
+  const harness = createHarness();
+  apply(harness.ctx, { dataDir });
+
+  const empty = await callBoard(harness);
+  assert.equal(empty.body.value.companies, null);
+
+  await writeFile(join(root, 'briefing', 'companies.json'), JSON.stringify(COMPANIES), 'utf8');
+  const { body } = await callBoard(harness);
+  assert.deepEqual(body.value.companies.companies.map((one) => one.id), ['anthropic', 'openai', 'nvidia', 'xai']);
+
+  const route = harness.routes.get(COMPANIES_PATH);
+  const all = await route.fetch(new Request(`http://localhost${COMPANIES_PATH}`));
+  assert.equal(all.status, 200);
+  assert.equal((await all.json()).value.total, 4);
+  const one = await route.fetch(new Request(`http://localhost${COMPANIES_PATH}?id=nvidia`));
+  assert.deepEqual((await one.json()).value.companies.map((c) => c.id), ['nvidia']);
+  const gone = await route.fetch(new Request(`http://localhost${COMPANIES_PATH}?id=meta`));
+  assert.equal(gone.status, 404);
+  assert.equal((await gone.json()).error.code, 'company-not-found');
+});
+
+test('companySignature / companySummary: date|item-or-url|who sorted by code point; fresh, stale, missing', async () => {
+  const { companySignature, companySummary } = await loadClientModule();
+  const company = {
+    own: [
+      { date: '2026-12-07', item: 'it-2', who: 'Sam Altman' },
+      { date: '2025-04-24', kind: 'essay', url: 'https://example.com/e', who: 'Dario Amodei' },
+    ],
+    others: [{ date: '2026-12-07', item: 'it-1', who: 'Steve Jurvetson' }, null],
+  };
+  assert.equal(companySignature(company), [
+    '2025-04-24|https://example.com/e|Dario Amodei',
+    '2026-12-07|it-1|Steve Jurvetson',
+    '2026-12-07|it-2|Sam Altman',
+  ].join('\n'));
+  assert.equal(companySignature({}), '');
+  const fresh = { ...company, summary: { updated: '2026-12-10', signature: companySignature(company), stance: ' 口径 ', watch: 'one' } };
+  assert.deepEqual(companySummary(fresh), {
+    state: 'fresh',
+    summary: { updated: '2026-12-10', signature: companySignature(company), stance: '口径', shifts: '', watch: ['one'] },
+  });
+  assert.equal(companySummary({ ...fresh, own: [] }).state, 'stale');
+  assert.deepEqual(companySummary({ ...company, summary: { stance: '', shifts: ' ', watch: [] } }), { summary: null, state: 'missing' });
+  assert.deepEqual(companySummary(company), { summary: null, state: 'missing' });
+});
+
+test('boardView: pages without data and the retired method page fall back to home', async () => {
+  const { boardView } = await loadClientModule();
+  const full = { days: 3, debates: 2, companies: 4 };
+  assert.equal(boardView('home', full), 'home');
+  assert.equal(boardView('brief', full), 'brief');
+  assert.equal(boardView('debate', full), 'debate');
+  assert.equal(boardView('company', full), 'company');
+  assert.equal(boardView('method', full), 'home');
+  assert.equal(boardView('nope', full), 'home');
+  assert.equal(boardView('brief', { ...full, days: 0 }), 'home');
+  assert.equal(boardView('debate', { ...full, debates: 0 }), 'home');
+  assert.equal(boardView('company', { ...full, companies: 0 }), 'home');
+  assert.equal(boardView('company', {}), 'home');
+});
+
+test('client.js: the method page and its route are gone; label definitions survive as hover notes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
+  for (const gone of ['const renderMethod =', 'renderMethod()', "'board.navMethod'", "'board.toMethod'", "'board.methodLede'", "go('method'"]) {
+    assert.ok(!source.includes(gone), gone);
+  }
+  /* 四套定义仍在：观点类型、各区块、视角六档、材料等级。 */
+  for (const kept of ["'board.kindRule'", "'board.blockDesc.views'", "'board.voiceRule'", "'board.levelRule'", "'board.argDesc.chain_limit'"]) {
+    assert.ok(source.includes(kept), kept);
+  }
+  for (const id of ['views', 'points', 'chain', 'logic', 'prospects', 'risks', 'voices', 'levels']) {
+    assert.ok(source.includes(`renderHelp('${id}')`), id);
+  }
+  assert.ok(source.includes("const helpOf = { summary: 'summary', access: 'levels' };"));
 });

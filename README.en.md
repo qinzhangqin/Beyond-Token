@@ -6,13 +6,18 @@ It renders `briefing/data/*.brief.json` issues into a browsable board: one "Toke
 left sidebar, and four views in the central pane —
 
 - **Home**: masthead, the lead card of the latest issue, a "today's key judgments" overview, three
-  content-signal cards (focus / outlook / voice), and a debate index;
+  content-signal cards (focus / outlook / voice), a debate index, and a four-cell company index;
 - **Briefs**: a date-grouped list pane plus a reader pane that walks through headline, summary,
-  reasoning chain, main views, key prospects, risks, and the closing fact table;
+  reasoning chain, main views, key prospects, risks, and the closing fact table; each issue ends in the
+  list pane with a folded "Method & exclusions" block (collection window, generation time, editor's note,
+  method, exclusions, through-line, people and institutions, tickers, keywords, topic gaps);
 - **Debates**: one card per debate, listing each side by stance with its claim and a checkpoint; the
   cards sit in one or two columns depending on the width;
-- **Method**: annotation definitions (summary / reasoning / views / prospects / risks / editor
-  inference) plus the selected issue's method note and exclusions.
+- **Companies**: Anthropic, OpenAI, Google DeepMind and NVIDIA, each with an AI summary, a two-column
+  timeline "In its own words" / "What others say", and the places where the two don't line up or its tone shifted.
+
+Label definitions (point types, how each block is written, the six voices, source levels) sit behind a "?"
+next to the label or heading they explain: hover or focus to show, tap to pin on touch screens, tap again or press Esc to close.
 
 The board **dual-reads**: an item with `headline` and `views` follows the schema 2 rules, otherwise it
 falls back to the legacy (`thesis`/`chain`/`points`) path. Each item carries `signals` content tags
@@ -87,6 +92,7 @@ and every list takes a `limit`.
 | `get_brief` | One issue's contents (`date` defaults to the latest), or one item in full with `item_id` |
 | `get_debates` | Debates and the weekly overview (`status`: active / cooling / all) |
 | `get_debate_summary` | One debate's sides and its AI summary; a stale summary comes with the board's Copy prompt text |
+| `get_companies` | Company tracking: without `id`, an overview of the four companies; with `id` (e.g. `anthropic`), one company's AI summary, both timelines and the mismatches |
 | `search` | Find items by words, optionally by topic and date range |
 | `open_board` | Opens the board UI; clients without UI support get the latest issue and the snapshot command |
 | `board_data` | For the board UI only (`visibility: ["app"]`); listed only to clients that declare MCP Apps support; `days` defaults to 30, max 90 |
@@ -340,6 +346,37 @@ where `siteDates` lists the dates rendered under `site/`. Both the DSH host (`in
 (`board-host.js`) return it, so a Mac produces `/Users/...` paths and the VM `/home/ai/...`. A person pastes the prompt
 into a chat.
 
+### Companies: companies.json
+
+`companies.json` sits beside `debates.json` and is read the same way: a missing file gives `companies: null` in the board
+envelope and hides the "Companies" nav entry; a corrupt file or one without a `companies` array also gives `null` plus a
+line in `warnings`. Upstream maintains it daily and keeps the full history (no window, unlike debates).
+
+| Field | Meaning |
+|---|---|
+| `id` | `anthropic`, `openai`, `google-deepmind`, `nvidia`; the host sorts in this order, extra companies go last, entries without an `id` are dropped |
+| `own[]` | "In its own words": interviews with its staff and executives, official posts. `date` + `item` point at an item in `data/<date>.brief.json`; an official post outside the briefing has `title` and `url` instead of `item`; `kind: "essay"` marks a signed essay |
+| `others[]` | "What others say": investors, competitors, analysts and media judging it in the briefing; `lean` is `bull`, `bear` or `neutral` |
+| `topic` | `model`, `agent`, `infra`, `bizmodel`, `policy`, `safety`, `other` |
+| `tensions[]` | `kind` is `vs_others` (what it says clashes with what others say) or `shift` (its tone changed), `text` in 1–2 sentences, `refs` are `{ date, item }` (a briefing item) or `{ date, url }` (an essay or post outside the briefing), possibly another company's |
+| `date_precision` | Optional; `month` means only the month is known (the day in `date` is a placeholder) and the page shows the month only |
+| `summary` | AI summary: `stance` (its recent overall line), `shifts` (whether and how its tone changed), `watch` (1–3 things to watch) |
+
+**Signature and staleness.** Same approach as debates: each `own` and `others` entry becomes `date|item-or-url|who`
+(`item` when present, otherwise `url`), sorted by code point and joined with `\n`, matching `company_signature` in
+`briefing/companies_sig.py`. When the board's signature differs from `summary.signature`, the summary card says new
+statements arrived and the summary will be rewritten in the next daily run; the old summary still shows.
+
+**On the board.** The page starts with a switch between the four companies; each shows the AI summary, the two timelines
+(newest first; past 15 entries a column shows 12 before "Show earlier"; entries spanning years are grouped by year with
+the date in a left gutter and the author named once per run; `date_precision: "month"` entries show the month only) and "Where things don't line up". Entries found in the loaded briefs
+open in the reader (Esc returns to the page); posts with only `title` and `url` link to the source; essays carry an "Essay"
+tag and their title, and the "own" column can filter to essays or to interviews and posts. Side by side, the two columns'
+header rules and bottoms line up. Home shows a four-cell company index under "What the last 7 days were about".
+Tension sources: briefing items open in the reader; `{ date, url }` refs and items outside the loaded briefs are located on the
+page and briefly highlighted, switching to the other company first (its name prefixes the ref) when needed; only refs found
+nowhere link to the source. Example: `examples/briefing/companies.json`.
+
 ## Sources
 
 The board does not fetch anything; it only renders finished briefs. An upstream pipeline (`briefing/collect.py`) collects candidates each day for the window 15:30 previous day → 15:30 today (Beijing time), then filters them by four topics: business models & valuation, positioning & narrative, capital, and embodied AI & dexterous hands.
@@ -349,6 +386,7 @@ The board does not fetch anything; it only renders finished briefs. An upstream 
 | Podcasts (Apple Podcasts) | 43 | Dwarkesh Podcast, Latent Space, No Priors, BG2 Pod, Training Data (Sequoia), Lex Fridman Podcast, Lenny's Podcast, The a16z Show, Big Technology Podcast, The Cognitive Revolution, Eye on A.I., The Twenty Minute VC, Unsupervised Learning (Redpoint), Cheeky Pint (Stripe), The MAD Podcast, TBPN, ChinaTalk, Hard Fork, Decoder, All-In Podcast, Invest Like the Best, Business Breakdowns, Odd Lots, Sourcery, Sharp Tech, Interconnects, Machine Learning Street Talk, The Robot Report Podcast, FYI (ARK Invest), Possible, plus 13 Chinese shows (张小珺｜商业访谈录, 晚点聊 LateTalk, 42章经, 十字路口 Crossing, 硅谷101, 开始连接 LinkStart, 屠龙之术, 商业就是这样, What's Next｜科技早知道, 乱翻书, 疯投圈, 卫诗婕｜漫谈, 罗永浩的十字路口) |
 | Video channels (YouTube) | 26 | Dwarkesh Patel, Latent Space, No Priors, BG2 Pod, All-In Podcast, Big Technology, 20VC, a16z, Sequoia Capital, Y Combinator, Stanford Online, Stanford HAI, Stanford GSB, MIT CSAIL, NVIDIA, CoRL, Unitree, Figure, Physical Intelligence, Boston Dynamics, 硅谷101, AI Engineer, Machine Learning Street Talk, Acquired, IEEE Spectrum; course playlist: Stanford CS153 Frontier Systems |
 | Long-form writing (RSS) | 18 | Latent Space, Stratechery, Dwarkesh, Big Technology, Sequoia Stories, Import AI, Interconnects, SemiAnalysis, Clouded Judgement, Not Boring, ChinaTalk, One Useful Thing, ChinAI, Air Street Press, Lenny's Newsletter, Tomasz Tunguz, The Robot Report, a16z |
+| Official company sources | 8 | OpenAI News, Google DeepMind blog, Google AI blog, NVIDIA blog and newsroom (RSS); Anthropic News and Engineering (no official RSS, list pages parsed); Dario Amodei's site darioamodei.com (essay list parsed, every essay kept); feeds the Companies view |
 | Chinese tech media (RSS, keyword-filtered) | 7 | 钛媒体 TMTPost, 爱范儿 ifanr, 极客公园 GeekPark, 量子位 QbitAI, 界面 Jiemian, IT之家 ITHome, 少数派 sspai |
 | Search leads | — | Google News, Bing News, Sogou WeChat search; leads only by default |
 | Industry research | — | Eastmoney research reports (titles mentioning robotics, embodied AI, LLMs, compute) |
@@ -365,11 +403,13 @@ npm test          # equivalent to node --test test/*.test.mjs
 Tests use `node:test` with no third-party dependencies: a fake context exposing only the four host
 services, temporary directories for fixtures, covering direct mode, workspace scan, explicit
 `projectKey`/`sessionId`, the three 404 error codes, corrupt-file warnings, missing `topics.json`,
-`debates.json` reading (present, missing, corrupt; in both hosts), debate-summary signatures and staleness
-(Chinese text, code-point order, and the deliberately stale example), and unload deregistration. Further tests check that both
+`debates.json` and `companies.json` reading (present, missing, corrupt; in both hosts), debate- and company-summary signatures and staleness
+(Chinese text, code-point order, and the deliberately stale example), page routing fallbacks (pages without data and the retired
+method page land on Home), and unload deregistration. Further tests check that both
 hosts use the same core: DSH's `index.js` loads `board-host.js` the way the Orca worker does and reads no briefing data
 itself, and both return the same envelope and error codes for the same folder. `test/mcp.test.mjs` covers the core's
-new routes (dates and ids never reach the file system), the MCP handshake and every tool, UI capability negotiation,
+new routes (dates and ids never reach the file system), the MCP handshake and every tool (including `get_companies`: overview,
+one company, `limit`, missing file), UI capability negotiation,
 the setup message when no data folder is set, the `ui://` resource, the snapshot and config commands, and the Claude
 Code and Codex plugin manifests.
 
@@ -399,6 +439,10 @@ handles height and full screen, and lists every message on the right.
 
 ## Versions
 
+- **Unreleased**
+  - New "Companies" page next to "Debates" in the top nav: reads `briefing/companies.json` and shows, per company, an AI summary, the two timelines "In its own words" / "What others say", and the mismatches; Home gains a four-cell company index. Without the file the entry is hidden.
+  - The data core gains a `companies` route (optionally one company by `id`) and a `companies` field in the board envelope; DSH also registers `GET /api/beyond-token/companies`. The MCP server gains the read-only tool `get_companies`.
+  - The "Method" page is gone: point types, block definitions, the six voices and source levels now sit behind "?" notes next to their labels and headings, and each issue's method and exclusions fold up at the end of that issue in the Briefs list. The old `method` route lands on Home.
 - **0.4.0** (2026-12-10)
   - One data core: DSH's `index.js` no longer reads briefs itself; it turns workspaces, direct mode, `projectKey` and `sessionId` into an `env` for `board-host.js`, shared with Orca, with responses, error codes and HTTP statuses unchanged.
   - New host contract [docs/host-contract.md](docs/host-contract.md) (Chinese), stating what a new platform provides on the UI and data sides and every route and return shape of `api(name, ctx)`.

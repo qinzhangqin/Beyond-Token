@@ -1,11 +1,11 @@
 ---
 name: beyond-token
-description: 查 Token之上每日访谈简报（播客、视频、长文访谈的成稿）。用户问「最新简报」「最近的访谈」「某人／某公司在访谈里说了什么」「关于某个话题有哪些访谈」「议题交锋」「谁和谁观点相反」，或要打开 Token之上看板时用。工具来自 beyond-token MCP server，全部只读。
+description: 查 Token之上每日访谈简报（播客、视频、长文访谈的成稿）。用户问「最新简报」「最近的访谈」「某人／某公司在访谈里说了什么」「关于某个话题有哪些访谈」「议题交锋」「谁和谁观点相反」「某家公司自己怎么说、别人怎么看它」，或要打开 Token之上看板时用。工具来自 beyond-token MCP server，全部只读。
 ---
 
 # Token之上简报
 
-数据是每天生成的成稿简报 `briefing/data/<日期>.brief.json`，每期 3–7 条访谈，每条有题头（带归属的判断句）、摘要、论述逻辑、主要观点与证据、关键展望和风险；另有 `debates.json` 汇总不同访谈对同一问题的相反判断。工具全部只读，不改任何文件。
+数据是每天生成的成稿简报 `briefing/data/<日期>.brief.json`，每期 3–7 条访谈，每条有题头（带归属的判断句）、摘要、论述逻辑、主要观点与证据、关键展望和风险；另有 `debates.json` 汇总不同访谈对同一问题的相反判断，`companies.json` 跟踪四家公司自己说的和别人说的。工具全部只读，不改任何文件。
 
 ## 用哪个工具
 
@@ -16,6 +16,7 @@ description: 查 Token之上每日访谈简报（播客、视频、长文访谈�
 | 某一条的全文 | `get_brief`（date + item_id，如 it-1） |
 | 某人、某公司、某话题 | `search`（query；可加 topic、since、until） |
 | 观点交锋、谁和谁相反 | `get_debates`，再 `get_debate_summary`（id） |
+| 某家公司（Anthropic、OpenAI、Google DeepMind、英伟达）怎么说、别人怎么看它、口风有没有变 | `get_companies`，看一家时给 `id`（如 `anthropic`） |
 | 打开看板界面 | `open_board` |
 
 主题 slug：`bizmodel` 商业模式与估值、`narrative` 定位与品牌叙事、`capital` 资本投资、`embodied` 具身智能与灵巧手（以 topics.json 为准）。

@@ -38,6 +38,8 @@ window.__ModuleLoader__.load({ id: 'beyond-token', factory(require) { … return
 |---|---|
 | `apply(ctx)` | 注册词条、侧栏入口和看板页，见下面第 3–5 条 |
 | `debatePrompt`、`debateSignature`、`overviewSignature`、`debateSummary`、`debateOverview` | 纯函数，不发请求，测试和其他宿主可以复用 |
+| `companySignature`、`companySummary` | 公司追踪的签名与总结新鲜度，规则同议题，与 `briefing/companies_sig.py` 一致 |
+| `boardView(view, { days, debates, companies })` | 页面路由的回落：没有数据的页面、已撤掉的 `method` 和不认识的名字都落回 `home` |
 | `mark` | 图记的 SVG path（24×24），宿主可以拿来做面板图标 |
 
 执行 `client.js` 原文有两种办法：DSH 由 cordis 打包加载；Orca 面板的 CSP 不允许 `eval` / `new Function`，范例改用内联 `<script>`，把原文放进 `textContent` 再插入 `<head>`。新平台按自己的 CSP 选一种。
@@ -88,7 +90,7 @@ const response = await fetch('/api/beyond-token/board', { headers: { accept: 'ap
 const payload = await response.json();
 ```
 
-宿主有真正的 HTTP 服务时（DSH），注册同路径的路由即可。没有时（Orca、MCP Apps），在执行 `client.js` 之前替换 `window.fetch`：
+宿主有真正的 HTTP 服务时（DSH），注册同路径的路由即可。DSH 注册了 `board` 和 `companies` 两条，后者供调试与以后的界面直接取公司追踪；界面目前只用 `board`，公司追踪的数据在它的 `companies` 字段里。没有时（Orca、MCP Apps），在执行 `client.js` 之前替换 `window.fetch`：
 
 - URL 里含 `/api/beyond-token/` 时，取后面一段作 `name`，查询串拆成 `params`；`init.body` 是 JSON 字符串时把字段并入 `params`；`init.method` 缺省为 `GET`；
 - 把 `{ name, method, params }` 交给数据侧，拿到信封；
@@ -141,7 +143,7 @@ DSH 的 `index.js` 导出了同名函数 `loadBoardHost`，在首次请求时装
 | 字段 | 必填 | 含义 | 缺省 |
 |---|---|---|---|
 | `dataDir` | 是 | `briefing/data` 的绝对路径，里面放 `*.brief.json` | 没有缺省；缺失或不是绝对路径时返回 `board-no-datadir` |
-| `briefingDir` | 否 | `briefing/` 的绝对路径；`debates.json` 和 `site/` 在这里 | `dataDir` 的上一级 |
+| `briefingDir` | 否 | `briefing/` 的绝对路径；`debates.json`、`companies.json` 和 `site/` 在这里 | `dataDir` 的上一级 |
 | `topicsPath` | 否 | `topics.json` 的绝对路径 | `<dataDir 的上一级>/topics.json` |
 | `project` | 否 | 宿主已解析出的项目 `{ key, workspaceId, title, path }`，原样放进信封 | 按 `dataDir` 的上一级生成 `{ key: 'path:<目录>', workspaceId: null, title: <目录名>, path: <目录> }` |
 | `setupHint` | 否 | 数据目录读不到时，错误消息里「去哪里改」那一句，写成本平台的设置入口 | `请在设置里把 dataDir 指向 briefing/data。` |
@@ -163,7 +165,7 @@ DSH 的 `index.js` 导出了同名函数 `loadBoardHost`，在首次请求时装
 
 | 设置 | 指向 | 用途 |
 |---|---|---|
-| 简报数据目录 | `briefing/data` | 变成 `env.dataDir`；`topics.json`、`debates.json`、`site/` 默认都在它的上一级 |
+| 简报数据目录 | `briefing/data` | 变成 `env.dataDir`；`topics.json`、`debates.json`、`companies.json`、`site/` 默认都在它的上一级 |
 | 共享代码目录 | 本仓库根目录（含 `client.js` 与 `board-host.js`） | 宿主从这里读两份共享代码 |
 
 DSH 的代码目录就是插件包本身，不需要单独设置；数据目录可以不设，按工作区扫描。
@@ -189,11 +191,12 @@ const answer = await api(name, { method: 'GET', params: {}, env });
 | `briefs` | GET | `limit`（1–90，缺省 14） | `{ project, dataDir, fileCount, total, briefs: [{ date, items, lead, theme, topics }], warnings }` |
 | `brief` | GET | `date`（YYYY-MM-DD，缺省最新一期）、`item`（条目 id，可选） | `{ date, topics, brief, item }`；不给 `item` 时 `item` 为 `null` |
 | `debates` | GET | `status`（`active` / `cooling` / `all`，缺省 `all`） | `{ available, updated, windowDays, overview, total, debates, warnings }`；没有 debates.json 时 `available` 为 `false` |
+| `companies` | GET | `id`（可选，小写字母、数字和连字符，如 `anthropic`） | `{ available, updated, total, ids, companies, warnings }`；给了 `id` 时 `companies` 只含那一家；没有 companies.json 时 `available` 为 `false`、`companies` 为空数组 |
 | `search` | GET | `query`（必填，≤100 字，空格分隔的词须全部出现）、`topic`、`since`、`until`、`limit`（1–50，缺省 20） | `{ query, total, hits: [{ date, id, headline, guest, show, topics, matched, snippet, score }] }`，按得分、日期排序 |
 | 其他任何名字 | — | — | `{ ok: false, error: { code: 'unknown-route' } }` |
 
 所有路由只读。`date`、`item` 等参数只在已读入的数据里比对，不拼进文件路径；格式不对时返回 `bad-param`。
-`briefs`、`brief`、`search` 在最近 90 期里查找。DSH 和 Orca 的界面目前只用 `board`，其余路由供 MCP server 使用，以后界面也可以直接调。
+`briefs`、`brief`、`search` 在最近 90 期里查找。DSH 和 Orca 的界面目前只用 `board`，其余路由供 MCP server 使用，以后界面也可以直接调；DSH 另把 `companies` 注册成 HTTP 路由。
 
 新增路由时，在 `board-host.js` 的 `api()` 里加一个 `case`，并在这张表里补一行。
 
@@ -206,12 +209,13 @@ const answer = await api(name, { method: 'GET', params: {}, env });
 | `generatedAt` | string | 读取时间，ISO 8601 |
 | `topics` | object | `topics.json` 原样；缺文件或坏文件时是 `{}` |
 | `debates` | object \| null | `debates.json` 原样（须含 `debates` 数组）；缺文件、坏文件或没有 `debates` 数组时是 `null` |
+| `companies` | object \| null | `companies.json`（须含 `companies` 数组）：只留有 `id` 的公司，`own`、`others`、`tensions` 不是数组时补成空数组，按 Anthropic、OpenAI、Google DeepMind、英伟达排序，其余字段原样；缺文件、坏文件或没有 `companies` 数组时是 `null` |
 | `paths` | `{ dataDir, briefingDir, siteDir, siteDates }` | 本机绝对路径；`siteDates` 是 `site/` 下已渲染的 `YYYY-MM-DD.html` 的日期，新的在前 |
 | `days` | object[] | 结构完整的 `*.brief.json` 原样，新的在前，最多读 90 份（`MAX_DAYS`） |
-| `warnings` | string[] | 跳过的坏文件，每条以文件名开头：坏简报、缺 `date` 或 `items` 的简报、坏 `debates.json` |
+| `warnings` | string[] | 跳过的坏文件，每条以文件名开头：坏简报、缺 `date` 或 `items` 的简报、坏 `debates.json`、坏 `companies.json` |
 | `fileCount` | number | 目录里 `*.brief.json` 的总数，含超过 90 份的和坏文件 |
 
-`days` 里每份简报的结构见 [brief-schema.md](brief-schema.md)，`debates.json` 的结构见 README 的「议题交锋」一节。
+`days` 里每份简报的结构见 [brief-schema.md](brief-schema.md)，`debates.json` 与 `companies.json` 的结构见 README 的「议题交锋」「公司追踪」两节。
 
 ### 错误码
 
@@ -223,9 +227,10 @@ const answer = await api(name, { method: 'GET', params: {}, env });
 | `board-missing` | 数据目录读不到；消息含目录绝对路径和 `env.setupHint` | 404 |
 | `board-empty` | 数据目录里没有 `*.brief.json` | 404 |
 | `unknown-route` | `name` 不认识 | 404 |
-| `bad-param` | 参数格式不对：日期不是 YYYY-MM-DD、`status` 不在三个值里、搜索词为空或过长、主题不存在 | 400 |
+| `bad-param` | 参数格式不对：日期不是 YYYY-MM-DD、`status` 不在三个值里、公司 id 格式不对、搜索词为空或过长、主题不存在 | 400 |
 | `brief-not-found` | 没有这一期；消息列出最近几期 | 404 |
 | `item-not-found` | 这一期没有这个条目；消息列出这一期的条目 | 404 |
+| `company-not-found` | companies.json 里没有这家公司；消息列出现有公司的 id | 404 |
 
 各宿主适配层自己返回的（不经过核心）：
 
@@ -246,11 +251,13 @@ const answer = await api(name, { method: 'GET', params: {}, env });
 | 导出 | 用途 |
 |---|---|
 | `readBoard(env, { days })` | 等同 `api('board', { env, params: { days } })` |
-| `listBriefs`、`getBrief`、`listDebates`、`search` | 四条新路由各自的实现，参数同路由表 |
+| `listBriefs`、`getBrief`、`listDebates`、`listCompanies`、`search` | 五条路由各自的实现，参数同路由表 |
 | `headlineOf(item)` | 一条的题头：`headline`，旧稿退回 `thesis`，再退回标题 |
 | `DATE_RE` | 日期格式 `YYYY-MM-DD` |
 | `hasBriefs(dataDir)` | 目录里有没有 `*.brief.json`；DSH 扫工作区时用它 |
 | `readDebates(file)` | 读一个 `debates.json`，返回 `{ debates, warning }` |
+| `readCompanies(file)` | 读一个 `companies.json`，返回 `{ companies, warning }`，整理规则同 board 的 `companies` 字段 |
+| `COMPANY_ORDER` | 公司追踪的固定顺序：`anthropic`、`openai`、`google-deepmind`、`nvidia` |
 | `readPaths(briefingDir, dataDir)` | 返回 `paths` 字段 |
 | `makeProject(dir)`、`normalizePath(p)` | 生成 `path:` 项目引用、去掉尾斜杠 |
 | `MAX_DAYS` | 一次最多读入的期数（90） |

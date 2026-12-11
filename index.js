@@ -2,11 +2,12 @@
  * Host half of Beyond-Token (Token之上) for DSH.
  *
  * A thin adapter over the shared data core `board-host.js`, the same file the
- * Orca plugin loads. One exact Fetch route:
- *   GET /api/beyond-token/board
+ * Orca plugin loads. Two exact Fetch routes, both answered by the core's api():
+ *   GET /api/beyond-token/board       the whole board (briefs, topics, debates, companies, paths)
+ *   GET /api/beyond-token/companies   company tracking only (optional ?id=anthropic)
  * This file only decides *which* briefing directory to read and turns that into
  * the core's `env` (see docs/host-contract.md); every brief, topics.json,
- * debates.json and site/ read happens in `board-host.js`. Three sources:
+ * debates.json, companies.json and site/ read happens in `board-host.js`. Three sources:
  *   - direct mode: `config.dataDir` points at a directory of *.brief.json;
  *   - workspace mode: scan registered workspaces (newest first) for
  *     `<workspace>/briefing/data`, pick the first one that has briefs.
@@ -54,6 +55,7 @@ const CORE_STATUS = {
   'bad-param': 400,
   'brief-not-found': 404,
   'item-not-found': 404,
+  'company-not-found': 404,
 };
 
 /** Where a DSH user fixes the data directory; goes into the core's board-missing message. */
@@ -64,6 +66,9 @@ export const inject = ['connection', 'workspaceRegistry', 'sessions', 'workingDi
 
 /** Route prefix shared by every exact Fetch route this plugin serves. */
 const API = '/api/beyond-token';
+
+/** Core routes this host serves over HTTP; each one is `GET ${API}/<name>`. */
+const ROUTES = ['board', 'companies'];
 
 /**
  * Strip trailing slashes so the same directory always maps to the same key.
@@ -247,7 +252,7 @@ function workspaceEnv(project) {
  * @param {{ dataDir?: string, topicsFile?: string }} [config] - plugin config.
  *   `dataDir`: absolute directory holding *.brief.json (direct mode).
  *   `topicsFile`: optional absolute path to topics.json (direct mode only).
- *   debates.json always sits beside topics.json's default location: `<dataDir>/../debates.json`.
+ *   debates.json and companies.json always sit beside topics.json's default location: `<dataDir>/../`.
  */
 export function apply(ctx, config = {}) {
   const configuredDir = typeof config?.dataDir === 'string' ? config.dataDir.trim() : '';
@@ -277,83 +282,90 @@ export function apply(ctx, config = {}) {
     }
   };
 
+  /**
+   * 解析这次请求读哪个目录，转成共享核心的 env。
+   * 看板是独立应用：默认不跟会话走。
+   * 显式传 projectKey 或 sessionId 时优先认（用于调试或对照）；
+   * 否则配置了 config.dataDir 就直读该目录；
+   * 再否则按「有简报的工作区」解析（registry.list 顺序即最近登记优先）。
+   * 这里只解析出目录，读数据交给共享核心 board-host.js。
+   * @param {URL} url - the request URL.
+   * @returns {Promise<{ env: object } | { failure: Response }>} the env, or a ready failure response.
+   */
+  const resolveEnv = async (url) => {
+    const explicitKey = url.searchParams.get('projectKey');
+    const sessionId = url.searchParams.get('sessionId') ?? undefined;
+    const dataDirOf = (entry) => join(entry.path, 'briefing', 'data');
+    const explicitProject = (explicitKey !== null && explicitKey !== '')
+      || (typeof sessionId === 'string' && sessionId !== '');
+    if (explicitProject) {
+      let project = null;
+      if (explicitKey !== null && explicitKey !== '') {
+        project = await projectForKey(ctx, explicitKey);
+      } else if (typeof sessionId === 'string' && sessionId !== '') {
+        project = await projectOfSession(ctx, sessionId);
+      }
+      if (project === null) {
+        return { failure: failure(409, 'board-no-project', '显式项目参数没有解析到工作区：请检查 projectKey/sessionId，或去掉参数改用默认数据目录（config.dataDir）或工作区扫描。') };
+      }
+      return { env: workspaceEnv(project) };
+    }
+    if (directMode) {
+      const parent = dirname(configuredDir);
+      return {
+        env: {
+          dataDir: configuredDir,
+          briefingDir: parent,
+          topicsPath: configuredTopics !== '' && isAbsolute(configuredTopics)
+            ? configuredTopics
+            : join(configuredDir, '..', 'topics.json'),
+          favoritesPath: join(parent, 'favorites.json'),
+          project: makeProject({ title: basename(parent) || parent, path: parent }),
+        },
+      };
+    }
+    const listed = await ctx.workspaceRegistry.list();
+    const candidates = (Array.isArray(listed) ? listed : [])
+      .map((workspace) => makeProject({ workspaceId: workspace.id, title: workspace.title, path: workspace.path }));
+    for (const entry of candidates) {
+      if (await boardHost().hasBriefs(dataDirOf(entry))) return { env: workspaceEnv(entry) };
+    }
+    return { failure: failure(404, 'board-no-data', '已登记的工作区里都没有 briefing/data：请配置 config.dataDir 指向数据目录，或在工作区里准备 briefing/data。') };
+  };
+
   ctx.effect(
     () => {
       const disposers = [];
 
-      /* 只读看板：把 briefing/data/*.brief.json 读成前端可直接渲染的 JSON。 */
-      disposers.push(
-        ctx.connection.fetch.register({
-          path: `${API}/board`,
-          methods: ['GET'],
-          requestBody: 'buffered',
-          fetch: guarded(async (request) => {
-            const url = new URL(request.url);
-            const explicitKey = url.searchParams.get('projectKey');
-            const sessionId = url.searchParams.get('sessionId') ?? undefined;
-            const dataDirOf = (entry) => join(entry.path, 'briefing', 'data');
-            const host = boardHost();
-
-            /*
-             * 看板是独立应用：默认不跟会话走。
-             * 显式传 projectKey 或 sessionId 时优先认（用于调试或对照）；
-             * 否则配置了 config.dataDir 就直读该目录；
-             * 再否则按「有简报的工作区」解析（registry.list 顺序即最近登记优先）。
-             * 这里只解析出目录，读数据交给共享核心 board-host.js。
-             */
-            const explicitProject = (explicitKey !== null && explicitKey !== '')
-              || (typeof sessionId === 'string' && sessionId !== '');
-            let env;
-            if (explicitProject) {
-              let project = null;
-              if (explicitKey !== null && explicitKey !== '') {
-                project = await projectForKey(ctx, explicitKey);
-              } else if (typeof sessionId === 'string' && sessionId !== '') {
-                project = await projectOfSession(ctx, sessionId);
-              }
-              if (project === null) {
-                return failure(409, 'board-no-project', '显式项目参数没有解析到工作区：请检查 projectKey/sessionId，或去掉参数改用默认数据目录（config.dataDir）或工作区扫描。');
-              }
-              env = workspaceEnv(project);
-            } else if (directMode) {
-              const parent = dirname(configuredDir);
-              env = {
-                dataDir: configuredDir,
-                briefingDir: parent,
-                topicsPath: configuredTopics !== '' && isAbsolute(configuredTopics)
-                  ? configuredTopics
-                  : join(configuredDir, '..', 'topics.json'),
-                favoritesPath: join(parent, 'favorites.json'),
-                project: makeProject({ title: basename(parent) || parent, path: parent }),
-              };
-            } else {
-              const listed = await ctx.workspaceRegistry.list();
-              const candidates = (Array.isArray(listed) ? listed : [])
-                .map((workspace) => makeProject({ workspaceId: workspace.id, title: workspace.title, path: workspace.path }));
-              let project = null;
-              for (const entry of candidates) {
-                if (await host.hasBriefs(dataDirOf(entry))) {
-                  project = entry;
-                  break;
-                }
-              }
-              if (project === null) {
-                return failure(404, 'board-no-data', '已登记的工作区里都没有 briefing/data：请配置 config.dataDir 指向数据目录，或在工作区里准备 briefing/data。');
-              }
-              env = workspaceEnv(project);
-            }
-
-            const answer = await host.api('board', {
-              method: request.method,
-              params: Object.fromEntries(url.searchParams),
-              env: { ...env, setupHint: SETUP_HINT, now: new Date().toISOString() },
-            });
-            if (answer && answer.ok === true) return json(answer);
-            const code = answer?.error?.code ?? 'internal';
-            return json(answer, CORE_STATUS[code] ?? 500);
+      /*
+       * 只读看板：把 briefing/data/*.brief.json 读成前端可直接渲染的 JSON。
+       * 每条路由先解析出 env（读哪个目录），再交给共享核心的同名路由。
+       */
+      for (const name of ROUTES) {
+        disposers.push(
+          ctx.connection.fetch.register({
+            path: `${API}/${name}`,
+            methods: ['GET'],
+            requestBody: 'buffered',
+            fetch: guarded(async (request) => {
+              const url = new URL(request.url);
+              const resolved = await resolveEnv(url);
+              if (resolved.failure) return resolved.failure;
+              const params = Object.fromEntries(url.searchParams);
+              delete params.projectKey;
+              delete params.sessionId;
+              const answer = await boardHost().api(name, {
+                method: request.method,
+                params,
+                env: { ...resolved.env, setupHint: SETUP_HINT, now: new Date().toISOString() },
+              });
+              if (answer && answer.ok === true) return json(answer);
+              const code = answer?.error?.code ?? 'internal';
+              return json(answer, CORE_STATUS[code] ?? 500);
+            }),
           }),
-        }),
-      );
+        );
+      }
 
       return async () => {
         for (const dispose of disposers.reverse()) {

@@ -116,7 +116,7 @@
               ┌──────────── board-host.js（唯一数据核心，新增几条只读路由）
               │
  mcp/server.mjs（stdio MCP server，零依赖）
-   ├─ 给模型的工具：list_briefs / get_brief / get_debates / get_debate_summary / search / open_board
+   ├─ 给模型的工具：list_briefs / get_brief / get_debates / get_debate_summary / get_companies / search / open_board
    ├─ 只给界面的工具：board_data（visibility: ["app"]）
    └─ ui://beyond-token/board：运行时拼出的单个 HTML
          = React 包 + mcp/app-adapter.js + client.js
@@ -135,6 +135,7 @@
 | `get_brief` | `date`（缺省最新一期）、`item_id`（可选） | 不给 `item_id`：这一期每条的题头、受访者、主题、一句摘要；给了：这一条的论述逻辑、主要观点、关键展望、风险 | 一期约 2k 字，一条约 3k 字 |
 | `get_debates` | `status`（`active` / `cooling` / `all`，默认 `active`） | 表格：议题、问题、各方数、状态、总结状态 | 约 1k 字 |
 | `get_debate_summary` | `id` | 分歧实质、哪方证据更硬、下一步追什么、检验节点，以及新鲜 / 过期 / 缺失；过期或缺失时附上「复制提示词」的同一段文字 | 约 1.5k 字 |
+| `get_companies` | `id`（可选）、`limit`（每栏，默认 15） | 不给 `id`：四家公司的概况表（自己说、别人说、对不上的条数，最近一条，总结状态）；给 `id`：AI 总结、两栏说法、对不上的地方 | 约 1–3k 字 |
 | `search` | `query`、`topic`、`since`（可选）、`limit`（默认 20） | 命中的条目：日期、条目 id、题头、命中片段 | 约 2k 字 |
 | `open_board` | 无 | 一句话（「已打开看板，共 N 期」）；`_meta.ui.resourceUri` 指向 `ui://beyond-token/board`。不支持界面的客户端只看到这句话和快照命令 | 很短 |
 | `board_data` | 无 | 完整看板信封，放 `structuredContent`；`visibility: ["app"]`，按规范客户端不会把它列给模型 [11] | 约 1.2 MB |

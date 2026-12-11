@@ -158,16 +158,16 @@ test('initialize: negotiates the protocol version, names the server, gives instr
   assert.equal(odd.result.protocolVersion, '2025-11-25');
 });
 
-test('tools/list: six read-only model tools; board_data and the ui resource only for MCP Apps clients', async (t) => {
+test('tools/list: seven read-only model tools; board_data and the ui resource only for MCP Apps clients', async (t) => {
   const plain = await started(t);
   const tools = (await plain.call('tools/list', {})).result.tools;
-  assert.deepEqual(tools.map((x) => x.name), ['list_briefs', 'get_brief', 'get_debates', 'get_debate_summary', 'search', 'open_board']);
+  assert.deepEqual(tools.map((x) => x.name), ['list_briefs', 'get_brief', 'get_debates', 'get_debate_summary', 'get_companies', 'search', 'open_board']);
   for (const tool of tools) {
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
     assert.equal(tool.inputSchema.type, 'object', tool.name);
   }
   /* 有列表的工具都带 limit。 */
-  for (const name of ['list_briefs', 'get_brief', 'get_debates', 'get_debate_summary', 'search']) {
+  for (const name of ['list_briefs', 'get_brief', 'get_debates', 'get_debate_summary', 'get_companies', 'search']) {
     assert.ok(tools.find((x) => x.name === name).inputSchema.properties.limit, name);
   }
   const open = tools.find((x) => x.name === 'open_board');
@@ -201,6 +201,8 @@ test('model tools return Markdown only, never structuredContent', async (t) => {
     ['get_brief', { date: '2026-11-28', item_id: 'it-1' }, /# 齐红威[\s\S]*## 论述逻辑[\s\S]*（最弱一环）[\s\S]*## 主要观点/],
     ['get_debates', {}, /# 议题交锋（活跃 2 个，共 3 个[\s\S]*\| superintelligence-pause \|/],
     ['get_debate_summary', { id: 'superintelligence-pause' }, /# 议题：[\s\S]*## AI 总结（最新/],
+    ['get_companies', {}, /# 公司追踪（4 家公司；更新于 2026-11-29）[\s\S]*\| anthropic \| Anthropic \| 1 \| 1 \| 0 \|/],
+    ['get_companies', { id: 'google-deepmind' }, /# 公司追踪：Google DeepMind[\s\S]*## 它自己说（1 条）[\s\S]*Ege Erdil/],
     ['search', { query: '齐红威' }, /# 搜索「齐红威」：1 条命中[\s\S]*\| 2026-11-28 \| it-1 \|/],
     ['open_board', {}, /当前客户端不显示看板界面[\s\S]*snapshot --out[\s\S]*# 2026-11-29 简报/],
   ];
@@ -354,7 +356,7 @@ test('stdio: a real server process answers initialize, tools/list and tools/call
   await until(4);
   const byId = Object.fromEntries(replies.filter((r) => r.id !== null).map((r) => [r.id, r]));
   assert.equal(byId[1].result.serverInfo.name, 'beyond-token');
-  assert.equal(byId[2].result.tools.length, 6);
+  assert.equal(byId[2].result.tools.length, 7);
   assert.match(byId[3].result.content[0].text, /最近 1 期简报/);
   assert.equal(replies.find((r) => r.id === null).error.code, -32700);
 });
@@ -445,4 +447,77 @@ test('package files ship everything the MCP server, snapshot and plugins need', 
   /* vendor 的 React 与 Orca 面板用的是同一份。 */
   assert.equal(readFileSync(join(ROOT, 'vendor', 'react.bundle.js'), 'utf8'), readFileSync(join(ROOT, 'orca-plugin', 'panel', 'vendor', 'react.bundle.js'), 'utf8'));
   void fileURLToPath;
+});
+
+test('route companies: example file, one company by id, unknown and malformed ids', async () => {
+  const host = loadBoardHost();
+  const all = await host.api('companies', { env, params: {} });
+  assert.equal(all.ok, true);
+  assert.equal(all.value.available, true);
+  assert.deepEqual(all.value.ids, ['anthropic', 'openai', 'google-deepmind', 'nvidia']);
+  const one = await host.api('companies', { env, params: { id: 'anthropic' } });
+  assert.equal(one.value.companies.length, 1);
+  assert.equal(one.value.companies[0].own[0].kind, 'essay');
+  assert.equal((await host.api('companies', { env, params: { id: 'meta' } })).error.code, 'company-not-found');
+  assert.equal((await host.api('companies', { env, params: { id: 'A B' } })).error.code, 'bad-param');
+  /* 示例里的总结签名与 client.js 的规则一致。 */
+  const { companySummary } = loadClientHelpers();
+  assert.deepEqual(all.value.companies.map((c) => companySummary(c).state), ['fresh', 'missing', 'missing', 'missing']);
+});
+
+test('get_companies: overview table, one company with essays, sides, tensions and limit; missing file; unknown id', async (t) => {
+  const { tool } = await started(t);
+  const overview = textOf(await tool('get_companies', {}));
+  assert.ok(overview.includes('| nvidia | 英伟达 | 0 | 0 | 0 |'));
+  assert.ok(overview.includes('- **Anthropic**：示例数据里只有一篇署名长文'));
+  assert.ok(overview.includes('get_companies（id）'));
+
+  const anthropic = textOf(await tool('get_companies', { id: 'anthropic' }));
+  assert.match(anthropic, /## AI 总结（最新，写于 2026-11-29）/);
+  assert.match(anthropic, /- \*\*整体口径\*\*：/);
+  assert.match(anthropic, /2024-10-11 · Dario Amodei（Anthropic CEO）〔长文 · 模型〕：《Machines of Loving Grace》.*（原文 https:\/\/www\.darioamodei\.com\/essay\/machines-of-loving-grace）/);
+  assert.match(anthropic, /## 别人怎么说它（1 条）\n\n- 2026-11-28 · Gabe Greenberg（G2i 创始人兼 CEO）〔中性 · 商业模式〕：.*（2026-11-28 it-2）/);
+  assert.match(anthropic, /## 对不上的地方\n\n它自己说的和别人说的暂时没有对不上的地方/);
+
+  const openai = textOf(await tool('get_companies', { id: 'openai' }));
+  assert.ok(openai.includes('## AI 总结（还没有总结）'));
+  assert.ok(openai.includes('简报里还没有这家公司自己人的访谈或发文。'));
+
+  const unknown = await tool('get_companies', { id: 'meta' });
+  assert.equal(unknown.isError, true);
+  assert.ok(textOf(unknown).includes('anthropic、openai、google-deepmind、nvidia'));
+
+  /* 没有 companies.json：说明文件不在，不报错。 */
+  const dir = mkdtempSync(join(tmpdir(), 'bt-noco-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(EXAMPLE_DATA, join(dir, 'data'), { recursive: true });
+  const bare = await started(t, { extraEnv: { BEYOND_TOKEN_DATA_DIR: join(dir, 'data') } });
+  const missing = await bare.tool('get_companies', { id: 'anthropic' });
+  assert.equal(missing.isError, undefined);
+  assert.ok(textOf(missing).includes('还没有 companies.json'));
+});
+
+test('get_companies: limit caps each side and says how many were left out', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'bt-colimit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(EXAMPLE_DATA, join(dir, 'data'), { recursive: true });
+  const own = Array.from({ length: 5 }, (_, i) => ({ date: `2026-11-2${i}`, kind: 'essay', who: 'Dario Amodei', title: `E${i}`, url: `https://example.com/${i}`, claim: 'c' }));
+  own.push({ date: '2025-01-01', date_precision: 'month', kind: 'essay', who: 'Dario Amodei', title: 'Monthly', url: 'https://example.com/m', claim: 'c' });
+  writeFileSync(join(dir, 'companies.json'), JSON.stringify({ updated: '2026-11-29', companies: [
+    { id: 'anthropic', own, others: [], tensions: [{ kind: 'shift', text: '口风变了', refs: [{ date: '2026-11-28', item: 'it-2' }, { date: '2026-11-20', url: 'https://example.com/0' }] }] },
+    { id: 'openai', own: [], others: [], tensions: [{ kind: 'vs_others', text: '跨公司', refs: [{ date: '2025-01-01', url: 'https://example.com/m' }] }] },
+  ] }));
+  const { tool } = await started(t, { extraEnv: { BEYOND_TOKEN_DATA_DIR: join(dir, 'data') } });
+  const text = textOf(await tool('get_companies', { id: 'anthropic', limit: 2 }));
+  assert.ok(text.includes('## 它自己说（6 条）'));
+  assert.ok(text.includes('《E4》'));
+  assert.ok(text.includes('《E3》'));
+  assert.ok(!text.includes('《E2》'));
+  assert.ok(text.includes('另有 4 条未列出'));
+  assert.ok(text.includes('- 【口风变了】口风变了（出处：2026-11-28 it-2、2026-11-20 https://example.com/0）'));
+  /* 只知道月份的长文只写到月。 */
+  const all = textOf(await tool('get_companies', { id: 'anthropic', limit: 50 }));
+  assert.ok(all.includes('- 2025-01 · Dario Amodei〔长文〕：《Monthly》c（原文 https://example.com/m）'));
+  const cross = textOf(await tool('get_companies', { id: 'openai' }));
+  assert.ok(cross.includes('（出处：2025-01-01 https://example.com/m）'));
 });

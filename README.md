@@ -5,10 +5,13 @@ DeepSeek Harness（DSH）桌面端的**每日访谈简报看板**，只读插件
 它把 `briefing/data/*.brief.json` 成稿渲染成一块可浏览的看板：左侧栏一个「Token之上」入口，
 中央 pane 四个视图——
 
-- **首页**：刊头、最新一期的首选卡片、今日核心判断一览、按「焦点／态度／视角」三张内容信号卡片，以及议题索引；
+- **首页**：刊头、最新一期的首选卡片、今日核心判断一览、按「焦点／态度／视角」三张内容信号卡片、议题索引，以及公司追踪的四格索引；
 - **简报**：按日期分组的列表栏＋阅读栏，阅读栏依次呈现题头、摘要、论述逻辑、主要观点、关键展望、风险与条末行表；
+  每一期在列表栏末尾有一块默认折叠的「检索方法与排除项」（采集窗口、生成时间、编者说明、检索方法、本轮排除、主线、人物与机构、标的、关键词、主题空窗）；
 - **议题交锋**：每个议题一张卡片，按立场列出各方的说法和检验节点；卡片随宽度排成一列或两列；
-- **口径**：标注定义（摘要／论述逻辑／主要观点／关键展望／风险／编者推断）＋当期方法与排除项。
+- **公司追踪**：Anthropic、OpenAI、Google DeepMind、英伟达四家公司，每家一份 AI 总结、两栏时间线「它自己说」「别人怎么说它」，以及对不上或口风变了的地方。
+
+标注的定义（观点类型、各区块的写法、视角六档、材料等级）写在对应标签和标题旁的「?」里：悬停或聚焦时显示，触屏点一下钉住，再点或按 Esc 关上。
 
 看板**双读**：条级有 `headline` 与 `views` 走 schema 2 新规则，否则走旧稿（`thesis`/`chain`/`points`）路径。
 每条带 `signals` 内容标注（焦点 `focus`、态度 `outlook`、视角 `voice`），看板只按字面值渲染，不参与判断。
@@ -77,6 +80,7 @@ DeepSeek Harness（DSH）桌面端的**每日访谈简报看板**，只读插件
 | `get_brief` | 一期的目录（date 缺省最新一期），或加 `item_id` 读一条全文 |
 | `get_debates` | 议题交锋列表与本周总览（status：active / cooling / all） |
 | `get_debate_summary` | 一个议题的各方说法与 AI 总结，过期时附「复制提示词」的同一段文字 |
+| `get_companies` | 公司追踪：不给 `id` 列出四家公司的概况；给 `id`（如 `anthropic`）看一家的 AI 总结、两栏说法与对不上的地方 |
 | `search` | 按词搜条目，可限主题和日期 |
 | `open_board` | 打开看板界面；不显示界面的客户端返回最新一期目录和快照命令 |
 | `board_data` | 只给看板界面调用（`visibility: ["app"]`），只对声明了 MCP Apps 能力的客户端列出，`days` 默认 30、最多 90 |
@@ -310,6 +314,58 @@ Claude 桌面端的看板界面只在浏览器里的模拟宿主（`dev/mcp-app-
 `siteDates` 是 `site/` 下已渲染的日期。它由数据核心 `board-host.js` 生成，DSH 与 Orca 两个宿主都经它返回，
 所以 Mac 上生成 `/Users/...` 路径，虚拟机上生成 `/home/ai/...` 路径。提示词由人粘贴给对话。
 
+### 公司追踪 companies.json
+
+`companies.json` 与 `debates.json` 同目录，读法与缺失容错也相同：缺文件时 board 信封的 `companies` 为 `null`、导航上不出现「公司追踪」；
+坏文件或缺 `companies` 数组时同样为 `null`，并在 `warnings` 里写一条。上游每天维护，全量历史保留，不像议题那样按窗口删除。
+
+```json
+{
+  "schema": 1,
+  "updated": "2026-12-10",
+  "companies": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "aliases": ["Anthropic", "Claude"],
+      "own": [
+        { "date": "2026-12-07", "item": "it-2", "who": "……", "role": "……", "claim": "……", "topic": "model" },
+        { "date": "2024-10-11", "kind": "essay", "title": "Machines of Loving Grace", "url": "https://……", "who": "Dario Amodei", "role": "Anthropic CEO", "claim": "……", "topic": "model" }
+      ],
+      "others": [
+        { "date": "2026-11-28", "item": "it-2", "who": "……", "role": "……", "claim": "……", "lean": "bull", "topic": "bizmodel" }
+      ],
+      "tensions": [
+        { "kind": "vs_others", "text": "……", "refs": [{ "date": "2026-11-19", "item": "it-3" }] }
+      ],
+      "summary": { "updated": "2026-12-10", "signature": "……", "stance": "……", "shifts": "……", "watch": ["……"] }
+    }
+  ]
+}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `id` | `anthropic`、`openai`、`google-deepmind`、`nvidia`；主机按这个顺序排，多出来的公司排在后面，没有 `id` 的丢掉 |
+| `own[]` | 「它自己说」：本公司员工与高管的访谈、官方发文。`date` + `item` 指向 `data/<date>.brief.json` 里的条目；没进成稿的官方发文不写 `item`，改写 `title` 与 `url`；`kind: "essay"` 是署名长文 |
+| `others[]` | 「别人怎么说它」：投资人、竞争对手、分析师、媒体在成稿里对它的判断；`lean` 为 `bull`（看多）、`bear`（看空）或 `neutral`（中性） |
+| `topic` | `model`、`agent`、`infra`、`bizmodel`、`policy`、`safety`、`other` |
+| `tensions[]` | `kind` 为 `vs_others`（自己说的与别人说的对不上）或 `shift`（它前后口风变了），`text` 1–2 句，`refs` 是 `{ date, item }`（简报条目）或 `{ date, url }`（没进简报的长文与发文），可以引用别家公司的说法 |
+| `date_precision` | 可选，`month` 表示只知道哪个月（`date` 的日是占位），页面只显示到月 |
+| `summary` | AI 总结：`stance` 近期整体口径，`shifts` 口风有没有变，`watch` 下一步该盯的 1–3 条 |
+
+**签名与过期。** 与议题同一套做法：`own` 与 `others` 的每一条写成 `date|item-or-url|who`（有 `item` 用 `item`，没有用 `url`），
+按码点字典序排序后用 `\n` 连接，规则与 `briefing/companies_sig.py` 的 `company_signature` 相同。看板算出的签名与 `summary.signature`
+对不上时，总结卡片提示「有新的说法，总结将在下次日更时重写」，旧总结照常显示。
+
+**看板上怎么显示。** 公司追踪页先给四家公司的切换，每家依次是 AI 总结（整体口径、口风变化、该盯什么）、两栏时间线和
+「对不上的地方」。两栏按日期倒序，超过 15 条时先列 12 条；条目跨年份时按年分组，日期写在左边一格，同一人连着的几条只在第一条写人名，
+`date_precision` 为 `month` 的条目日期只写到月；能在已读入的简报里找到的条目点开进阅读栏，按 Esc 回到公司追踪页，
+只有 `title` 与 `url` 的发文外链原文，署名长文标「长文」并显示标题，「它自己说」一栏有长文时可只看长文或只看访谈与发文。
+两栏宽度够时并排，栏头线和栏底同高。首页在「近 7 天在谈什么」下面放一行四格的公司索引，点一格进那家公司。
+「对不上的地方」的出处：简报条目点开进阅读栏；`{ date, url }` 或不在已读入简报里的出处，在页面里定位到那一条并短暂高亮，
+引用别家公司的说法时先切到那家，出处前标公司名；四家里都找不到才外链原文。示例见 `examples/briefing/companies.json`。
+
 ## 信息源
 
 看板本身不抓取，只渲染成稿。成稿由上游采集管线（`briefing/collect.py`）每天按「前一日 15:30 → 当日 15:30」（北京时间）的窗口抓取候选，再按四个主题筛选：商业模式与估值、定位与品牌叙事、资本投资、具身智能与灵巧手。
@@ -319,6 +375,7 @@ Claude 桌面端的看板界面只在浏览器里的模拟宿主（`dev/mcp-app-
 | 播客（Apple Podcasts） | 43 | Dwarkesh Podcast、Latent Space、No Priors、BG2 Pod、Training Data (Sequoia)、Lex Fridman Podcast、Lenny's Podcast、The a16z Show、Big Technology Podcast、The Cognitive Revolution、Eye on A.I.、The Twenty Minute VC、Unsupervised Learning (Redpoint)、Cheeky Pint (Stripe)、The MAD Podcast、TBPN、ChinaTalk、Hard Fork、Decoder、All-In Podcast、Invest Like the Best、Business Breakdowns、Odd Lots、Sourcery、Sharp Tech、Interconnects、Machine Learning Street Talk、The Robot Report Podcast、FYI (ARK Invest)、Possible、张小珺｜商业访谈录、晚点聊 LateTalk、42章经、十字路口 Crossing、硅谷101、开始连接 LinkStart、屠龙之术、商业就是这样、What's Next｜科技早知道、乱翻书、疯投圈、卫诗婕｜漫谈、罗永浩的十字路口 |
 | 视频频道（YouTube） | 26 | Dwarkesh Patel、Latent Space、No Priors、BG2 Pod、All-In Podcast、Big Technology、20VC、a16z、Sequoia Capital、Y Combinator、Stanford Online、Stanford HAI、Stanford GSB、MIT CSAIL、NVIDIA、CoRL、Unitree 宇树、Figure、Physical Intelligence、Boston Dynamics、硅谷101、AI Engineer、Machine Learning Street Talk、Acquired、IEEE Spectrum；课程播放列表：Stanford CS153 Frontier Systems |
 | 文字长文（RSS） | 18 | Latent Space、Stratechery、Dwarkesh、Big Technology、Sequoia Stories、Import AI、Interconnects、SemiAnalysis、Clouded Judgement、Not Boring、ChinaTalk、One Useful Thing、ChinAI、Air Street Press、Lenny's Newsletter、Tomasz Tunguz、The Robot Report、a16z |
+| 公司官方源 | 8 | OpenAI 新闻、Google DeepMind 博客、Google AI 博客、英伟达官方博客与新闻稿（RSS）；Anthropic 新闻与工程（官网没有 RSS，解析列表页）；Dario Amodei 个人站 darioamodei.com（解析文章列表，每篇都收），供「公司追踪」使用 |
 | 中文科技媒体（RSS，按关键词过滤） | 7 | 钛媒体、爱范儿、极客公园、量子位、界面、IT之家、少数派 |
 | 搜索线索 | — | Google News、Bing News、搜狗微信（关键词如「具身智能 专访」「灵巧手」「大模型 创始人 对话」），默认只作线索 |
 | 行业研报 | — | 东方财富研报库（标题含机器人、具身、大模型、算力等） |
@@ -334,10 +391,10 @@ npm test          # 等价于 node --test test/*.test.mjs
 
 测试用 `node:test`，无第三方依赖：mock 一个只含四个主机服务的假 context，用临时目录造数据，
 覆盖直读模式、工作区扫描、显式 `projectKey`/`sessionId`、三类 404 错误码、坏文件 warnings、
-`topics.json` 缺失、`debates.json` 的读取（有、缺失、坏文件，两个宿主各测一遍）、议题总结的签名与过期判断
-（含中文与码点排序，示例文件里故意过期的一份）与卸载注销。另有几条核对两个宿主走同一核心：DSH 的 `index.js`
+`topics.json` 缺失、`debates.json` 与 `companies.json` 的读取（有、缺失、坏文件，两个宿主各测一遍）、议题与公司总结的签名与过期判断
+（含中文与码点排序，示例文件里故意过期的一份）、页面路由的回落（没有数据的页面和已撤掉的口径页落回首页）与卸载注销。另有几条核对两个宿主走同一核心：DSH 的 `index.js`
 按 Orca worker 的方式装载 `board-host.js`、自己不读任何简报数据，同一目录下两边给出的信封和错误码一致。
-`test/mcp.test.mjs` 覆盖核心的新路由（日期和 id 不进文件路径）、MCP server 的握手与每个工具、界面能力的协商、
+`test/mcp.test.mjs` 覆盖核心的新路由（日期和 id 不进文件路径）、MCP server 的握手与每个工具（含 `get_companies` 的概况、单家、`limit` 与缺文件）、界面能力的协商、
 没设置数据目录时的提示、`ui://` 资源的拼装、静态快照与设置命令，以及 Claude Code 和 Codex 的插件清单。
 
 看板界面在 MCP Apps 里的表现可以用模拟宿主在浏览器里看：
@@ -361,6 +418,10 @@ BEYOND_TOKEN_DATA_DIR=<数据> node dev/mcp-app-host.mjs   # 打开 http://127.0
 
 ## 版本
 
+- **未发布**
+  - 新增「公司追踪」页，入口在顶部导航「议题交锋」旁边：读 `briefing/companies.json`，每家公司一份 AI 总结、「它自己说」「别人怎么说它」两栏时间线和对不上的地方；首页加一行四格的公司索引。缺文件时入口不出现。
+  - 数据核心新增 `companies` 路由（可按 `id` 取一家），board 信封新增 `companies` 字段；DSH 另注册 `GET /api/beyond-token/companies`。MCP server 新增只读工具 `get_companies`。
+  - 撤掉「口径」页：观点类型、各区块写法、视角六档和材料等级的定义改成标签与标题旁的「?」说明，当期检索方法与排除项并进简报页每一期末尾的折叠块。旧的 `method` 路由落回首页。
 - **0.4.0**（2026-12-10）
   - 数据核心统一：DSH 的 `index.js` 不再自己读简报，只把工作区、直读、`projectKey`、`sessionId` 解析成 `env`，交给与 Orca 共用的 `board-host.js`，返回内容、错误码和 HTTP 状态不变。
   - 新增宿主接口约定 [docs/host-contract.md](docs/host-contract.md)，写明新平台在界面侧和数据侧要提供什么，以及 `api(name, ctx)` 的全部路由和返回形状。
